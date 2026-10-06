@@ -37,9 +37,20 @@ SURVIVORSHIP_LOG_DIR = Path(__file__).resolve().parent / "survivorship_log"
 
 
 def build_golden_records(
-    customers: pd.DataFrame, clusters: dict[str, list[str]]
+    customers: pd.DataFrame,
+    clusters: dict[str, list[str]],
+    rules: dict | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Returns (golden_df, survivorship_log_df)."""
+    """Returns (golden_df, survivorship_log_df).
+
+    `rules` defaults to the hardcoded `SURVIVORSHIP_RULES` above; pass a
+    dict in the same shape (built by
+    `mdm.governance.survivorship_config.build_rules_from_config`) to run
+    with a configurable, per-attribute strategy instead -- see that
+    module's docstring for why (`governance/` MDM gap: "survivorship por
+    atributo ... baseado em regra configurável por campo").
+    """
+    rules = rules if rules is not None else SURVIVORSHIP_RULES
     idx = customers.set_index("crm_customer_id", drop=False)
     run_ts = datetime.now(timezone.utc).isoformat()
 
@@ -50,7 +61,7 @@ def build_golden_records(
         if not members:
             continue
 
-        decisions = {field: rule(members) for field, rule in SURVIVORSHIP_RULES.items()}
+        decisions = {field: rule(members) for field, rule in rules.items()}
 
         created_at = min((m.get("created_at") for m in members if pd.notna(m.get("created_at"))), default=pd.NaT)
         updated_at = max((m.get("updated_at") for m in members if pd.notna(m.get("updated_at"))), default=pd.NaT)

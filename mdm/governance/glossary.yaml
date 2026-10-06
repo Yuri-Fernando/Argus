@@ -1,0 +1,157 @@
+# MDM glossary -- loaded by mdm/governance/catalog.py.
+#
+# Versioned (git-diffable) business-term glossary for the MDM/Golden Record
+# domain. Cross-references mdm/README.md, DATA_MODEL.md §4 and
+# governance/{data_catalog,lineage,access_control}.md where each term is
+# also discussed in prose.
+
+terms:
+  golden_record:
+    domain: mdm
+    definition: >
+      The single survivorship-resolved record for one real-world customer
+      (one master_customer_id), assembled from all source records a cluster
+      merges. See DATA_MODEL.md §4 and mdm/golden_record/build.py.
+    related: [master_customer_id, survivorship_rule]
+
+  master_customer_id:
+    domain: mdm
+    definition: >
+      The stable identifier assigned to a cluster of source records judged
+      to represent the same real-world customer. Format MC########,
+      assigned deterministically by mdm/entity_resolution/run.py's union-find.
+    related: [golden_record]
+
+  survivorship_rule:
+    domain: mdm
+    definition: >
+      The per-attribute rule that decides which source record's value
+      "survives" into the golden record for a given field, when a cluster
+      has more than one member. Hardcoded in mdm/survivorship/rules.py;
+      configurable via mdm/governance/survivorship_config.py.
+    related: [golden_record, source_priority]
+
+  source_priority:
+    domain: mdm
+    definition: >
+      A survivorship strategy that picks the winning value by a ranked
+      list of source systems (e.g. CRM > Olist > Marketing, DATA_MODEL.md
+      §4), rather than by recency. See
+      mdm/governance/survivorship_config.py::_strategy_source_priority.
+    related: [survivorship_rule]
+
+  match_probability:
+    domain: mdm
+    definition: >
+      The entity-resolution pipeline's score (0-1) that two source records
+      refer to the same real-world customer. Produced by the deterministic
+      (1.0/NaN), fuzzy (weighted heuristic) or ML (RandomForest
+      predict_proba) tier -- see mdm/matching/.
+    related: [match_confidence, auto_match, human_review]
+
+  match_confidence:
+    domain: mdm
+    definition: >
+      match_probability surfaced as a first-class field on a golden
+      record itself (mdm/governance/merge_ops.py's golden_records.match_confidence),
+      rather than only existing internally on the candidate-pair scoring
+      tables (scored_candidates_ml.parquet). For a merged cluster it is the
+      weakest (minimum) confidence among the merges that formed it.
+    related: [match_probability]
+
+  auto_match:
+    domain: mdm
+    definition: >
+      A candidate pair with match_probability >= 0.90 (AUTO_MATCH_THRESHOLD),
+      merged without human review. See mdm/entity_resolution/run.py.
+    related: [match_probability, human_review, distinct]
+
+  human_review:
+    domain: mdm
+    definition: >
+      A candidate pair with 0.55 <= match_probability < 0.90 -- too
+      ambiguous to auto-merge or auto-reject. Tracked as a real, stateful
+      queue (pending/approved/rejected) in mdm/governance/review_queue.py.
+    related: [match_probability, auto_match, review_queue]
+
+  review_queue:
+    domain: mdm
+    definition: >
+      The persistent, stateful queue of HUMAN_REVIEW-band candidate pairs
+      (pending/approved/rejected), implemented in
+      mdm/governance/review_queue.py -- replaces the point-in-time-only
+      data/mdm/human_review_queue.parquet snapshot with somewhere a human
+      decision actually gets recorded.
+    related: [human_review, data_steward]
+
+  distinct:
+    domain: mdm
+    definition: >
+      A candidate pair with match_probability < 0.55 -- judged to be two
+      different real-world customers, not merged.
+    related: [match_probability, auto_match, human_review]
+
+  false_merge:
+    domain: mdm
+    definition: >
+      A predicted cluster (golden record) that wrongly contains records
+      belonging to more than one true real-world entity. Measured against
+      crm_customers_ground_truth.csv in mdm/governance/metrics.py, distinct
+      from the pair-level false-positive-pairs metric in
+      mdm/entity_resolution/evaluation/evaluate.py.
+    related: [false_split, golden_record]
+
+  false_split:
+    domain: mdm
+    definition: >
+      A true real-world entity (a ground-truth duplicate group) whose
+      member records were wrongly scattered across more than one predicted
+      golden record/cluster -- the pipeline failed to merge a true
+      duplicate. Measured in mdm/governance/metrics.py.
+    related: [false_merge, golden_record]
+
+  data_steward:
+    domain: governance
+    definition: >
+      The role (governance/access_control.md) responsible for approving
+      HUMAN_REVIEW merges, correcting survivorship decisions, and owning
+      data quality for assigned domains/attributes. Assignment is tracked
+      with full history in mdm/governance/stewardship.py.
+    related: [data_owner, review_queue, remediation_case]
+
+  data_owner:
+    domain: governance
+    definition: >
+      The business-accountable owner of a data domain or attribute --
+      tracked the same way as data_steward in mdm/governance/stewardship.py
+      (one current assignment per domain.attribute, full change history).
+    related: [data_steward]
+
+  remediation_case:
+    domain: governance
+    definition: >
+      An opened, tracked case against a specific golden-record field
+      believed to be wrong (e.g. due to a false merge), carrying a status
+      (open/applied/closed) through to an applied correction. See
+      mdm/governance/remediation.py.
+    related: [false_merge, golden_record, lineage_event]
+
+  lineage_event:
+    domain: governance
+    definition: >
+      An append-only audit row (mdm/governance/db.py's lineage_events
+      table) recording who changed what MDM governance entity, when, and
+      via which operation (merge/unmerge/remediation/stewardship
+      assignment/review decision). The MDM-governance-layer analogue of
+      the Unity Catalog automatic lineage documented in
+      governance/lineage.md for the Databricks side.
+    related: [remediation_case, merge_event]
+
+  merge_event:
+    domain: mdm
+    definition: >
+      A row in mdm/governance/db.py's merge_events table recording one
+      merge or unmerge operation, including a full before/after snapshot
+      of every golden record it touched -- what makes unmerge a real
+      state reconstruction rather than best-effort undo.
+    related: [golden_record, lineage_event]

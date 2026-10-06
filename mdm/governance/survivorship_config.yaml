@@ -1,0 +1,54 @@
+# Per-attribute survivorship strategy config.
+#
+# Loaded by `mdm/governance/survivorship_config.py::load_survivorship_config()`.
+# Any field omitted here falls back to DEFAULT_STRATEGY_BY_FIELD in that
+# module (which reproduces mdm/survivorship/rules.py's hardcoded behaviour
+# exactly), so this file only needs to list the fields you want to override.
+#
+# Available strategies:
+#   - longest_non_truncated   (no params)
+#   - most_recently_updated   (params: value_field)
+#   - source_priority         (params: value_field, priority [list, highest first],
+#                               default_source -- used when a record has no
+#                               `source` column, e.g. this portfolio's CRM-only data)
+#
+# This file, as checked in, reproduces today's behaviour 1:1 -- it exists so
+# a demo can show the rule for one field changing (e.g. canonical_email to
+# DATA_MODEL.md §4's documented CRM > Olist > Marketing priority, the moment
+# a second source exists) without touching Python code.
+
+canonical_name:
+  strategy: longest_non_truncated
+
+canonical_email:
+  strategy: most_recently_updated
+  params:
+    value_field: email
+  # Example (commented out) -- the priority DATA_MODEL.md §4 actually
+  # documents, ready for the day this portfolio adds a second CRM-like
+  # source:
+  # strategy: source_priority
+  # params:
+  #   value_field: email
+  #   priority: [CRM, Olist, Marketing]
+  #   default_source: CRM
+
+canonical_phone:
+  strategy: most_recently_updated
+  params:
+    value_field: phone
+  # strategy: source_priority
+  # params:
+  #   value_field: phone
+  #   priority: [CRM, Support, Olist]
+  #   default_source: CRM
+
+city:
+  strategy: most_recently_updated
+  params:
+    value_field: city
+
+state:
+  strategy: most_recently_updated
+  params:
+    value_field: state
