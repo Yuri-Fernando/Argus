@@ -7,6 +7,85 @@ In progress: 3 new notebooks (`07_rag_document_intelligence`, `08_agents_mcp_a2a
 
 ---
 
+## [2.8.0] — 2026-10-06 — Hybrid Search + reranker + CRAG + prompt registry + eval gate no CI
+
+Fecha 6 dos 8 gaps de `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §2 ("AGENTIC AI
+/ RAG / LLMOPS"). Os outros dois ("trilha cloud real" e "Google ADK adapter") ficam
+deliberadamente fora de escopo — ver [ADR-026](docs/decisions/ADR-026-hybrid-search-reranker-crag.md).
+
+### Added
+- **`rag/retrieval/hybrid_search.py`** — Hybrid Search: BM25 (`rank_bm25.BM25Okapi`, via
+  `BM25Index`) + dense (`vector_store.py`, já existente) fundidos por **Reciprocal Rank Fusion**
+  (Cormack et al. 2009). `HybridSearcher.search()` sobre-busca de cada sinal (`dense_k`/`bm25_k`)
+  antes de fundir, prática padrão de RRF. `build_hybrid_searcher()` reaproveita
+  `rag.embeddings.ingest.ingest_documents` (agora com `return_records=True` opcional, retorno
+  tipado via `@overload`) em vez de reimplementar parsing/embedding.
+  - **Achado honesto**: medido no corpus de 24 chunks deste projeto, hybrid sozinho (0,9333
+    hit_rate@3) regride vs. dense-only (1,0) — o reranking seguinte recupera para 1,0. Documentado
+    em `hybrid_rerank_eval_results.json`, não escondido.
+  - **Limitação documentada**: `BM25Index` não tem filtro de metadado (`rank_bm25` não tem conceito
+    de metadado) — só o lado dense respeita `where`. Isso deu ao Hybrid Search uma robustez
+    incidental contra filtro de metadado errado, confirmada no eval do CRAG abaixo.
+- **`rag/retrieval/reranker.py`** — `CrossEncoderReranker`, cross-encoder real
+  (`cross-encoder/ms-marco-MiniLM-L-6-v2`, ~67M params, CPU). Lazy-load do modelo (só na primeira
+  chamada sem `scorer` injetado), mesmo padrão de `LocalEmbedder`.
+- **`rag/retrieval/crag.py`** — Corrective RAG: grafo **LangGraph** (`build_crag_graph`,
+  `run_crag`) com nós `retrieve_and_rerank` → `grade_documents` → {`finalize` |
+  `rewrite_query`→retry | `broaden_search`→retry}, limitado a `max_attempts` (igual
+  `MAX_RETRIEVAL_ATTEMPTS` do orquestrador). Grading é heurístico sobre o score do cross-encoder
+  (threshold `0.0`, o limite de decisão natural do modelo) — mesma postura "heurística agora, LLM
+  depois" que `customer_intelligence_agent.py::detect_intent` já usa; `query_rewriter` é
+  injetável (default: expansão de query por pseudo-relevance-feedback, sem chamada de LLM).
+  Factory, não singleton de módulo — depende de `HybridSearcher`/`CrossEncoderReranker` injetados.
+- **`rag/evaluation/hybrid_rerank_eval.py`** — hit_rate@3 real para dense-only (1,0), hybrid
+  (0,9333) e hybrid+rerank (1,0) contra o `golden_questions.py` já existente. Métrica chamada
+  `hit_rate_at_k`, não `recall_at_k`, deliberadamente — é a mesma definição de hit-rate que
+  `precision_at_k.py` já usava sob um nome impreciso; não renomeado ali para não misturar com uma
+  mudança não relacionada.
+- **`rag/evaluation/crag_eval.py`** — correction_rate real do CRAG: injeta um filtro de
+  metadado deliberadamente errado (`where={"doc_type": "privacy_policy"}`) em todas as 15
+  perguntas golden e mede quantas das 12 perguntas genuinamente mal-roteadas o CRAG recupera até
+  a tentativa final. Medido: **12/12 (100%)** neste corpus — com a ressalva honesta acima sobre
+  quanto dessa robustez vem da limitação do `BM25Index`, não só do loop de correção.
+- **`agents/prompt_registry/`** — `PromptRegistry` versionado, backend YAML
+  (`agents/prompt_registry/prompts.yaml`), com `register()`/`get()`/`history()`/`rollback()`
+  (rollback move só o ponteiro `current_version`, nunca deleta histórico).
+  `mcp/prompts/enterprise_analytics.py` migrado: os dois templates (`ask_business_question`,
+  `diagnose_data_quality`) saem de constantes de módulo hardcoded e passam a vir do registry,
+  seedado com o texto idêntico como versão 1 (zero mudança de comportamento).
+- **`rag/evaluation/eval_gate.py`** + job novo **`rag-eval-gate`** em
+  `.github/workflows/ci.yml` — roda os três evals (precision@k, hybrid+rerank, CRAG
+  correction_rate) e falha o CI (`sys.exit(1)`) se qualquer métrica cair abaixo do threshold
+  medido nesta mesma versão. Job separado de `lint-and-test` (baixa 2 modelos reais —
+  embedder multilingual + cross-encoder — mais lento que o resto da suíte).
+- **`pyproject.toml`**: `sentence-transformers` (gap pré-existente — `embedder.py` já a
+  importava sem ela estar declarada em `genai-extra`, corrigido nesta mudança) e `rank-bm25`
+  adicionados a `genai-extra`.
+- **26 testes novos** (sem rede/modelo real no caminho principal — scorers/searchers injetados
+  via Protocol, mesmo padrão de `test_human_in_the_loop.py`):
+  - `tests/rag/test_hybrid_search.py` (6) — fusão RRF, BM25 exato-termo, hybrid com sinal dense
+    "errado" deliberado.
+  - `tests/rag/test_reranker.py` (5, uma delas `@pytest.mark.reranker_model` com o modelo real).
+  - `tests/rag/test_crag.py` (5) — grafo LangGraph real e compilado, grading/roteamento/retry
+    contra um `HybridSearcher`/`CrossEncoderReranker` fake com scores programados.
+  - `tests/rag/test_eval_gate.py` (5) — lógica de threshold/agregação do gate, com os três
+    `evaluate_*` *mockados* deliberadamente (são as próprias chamadas de modelo/rede que o
+    enunciado permite mockar; a lógica de limiar em si é real).
+  - `tests/agents/test_prompt_registry.py` (9) — versionamento, rollback não-destrutivo,
+    persistência em disco, erros de prompt/versão inexistente.
+  - `tests/rag/test_hybrid_search.py::test_hybrid_searcher_fuses_dense_and_bm25_signals` pegou um
+    bug real de teste (não de produção) durante o desenvolvimento: com `bm25_k` igual ao tamanho
+    do corpus, todo documento recebe algum rank BM25 (mesmo com score ~0), diluindo o sinal que o
+    teste queria isolar — corrigido estreitando `bm25_k=1` no teste, com a causa documentada
+    inline.
+
+### Changed
+- **`rag/embeddings/ingest.py::ingest_documents`** — novo parâmetro `return_records: bool =
+  False` (com `@overload` para tipagem correta por valor literal); comportamento padrão
+  inalterado para `precision_at_k.py` e qualquer outro chamador existente.
+
+---
+
 ## [2.7.0] — 2026-09-23 — Human-in-the-loop nativo do LangGraph (ADR-006)
 
 ### Added

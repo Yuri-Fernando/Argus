@@ -185,3 +185,15 @@ for the full gap analysis and rationale; status tracked live in [BUILD_LOG.md](B
 - [x] `agents/llm_gateway/` — AWS Bedrock provider adapter, same documented-stub pattern as the existing providers (works once real AWS credentials are configured)
 - [x] `docs/decisions/ADR-014-hexagonal-architecture.md` — formalizes the Ports & Adapters pattern already implicit in `mcp/tools/`/`api/`
 - **Acceptance criteria:** all four items runnable/testable locally without any new external credential; anything that *does* need a credential (AWS Bedrock, live A2A calls to a real second party) is stubbed exactly like the existing LLM Gateway providers, never silently skipped.
+
+### Sprint 18 — Hybrid Search + reranker + CRAG + prompt registry + eval gate (audit gap closure, outubro/2026) ✅
+
+Not a core-scope sprint — closes six of the eight gaps `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §2 ("AGENTIC AI / RAG / LLMOPS") lists for this project. The remaining two ("executar uma trilha cloud real" and "Google ADK adapter") are explicitly out of scope — real cloud costs money and needs a user decision, ADK is a separate work package. See [IMPROVEMENTS_AND_RESEARCH.md §6](IMPROVEMENTS_AND_RESEARCH.md#6-gaps-de-auditoria_portfolio_skills_stacks_repos_certificacoestxt-2-agentic-ai--rag--llmops--outubro2026) and [ADR-026](docs/decisions/ADR-026-hybrid-search-reranker-crag.md).
+
+- [x] `rag/retrieval/hybrid_search.py` — Hybrid Search (BM25 via `rank_bm25` + dense via the existing `vector_store.py`), fused by Reciprocal Rank Fusion
+- [x] `rag/retrieval/reranker.py` — real cross-encoder reranker (`cross-encoder/ms-marco-MiniLM-L-6-v2`) over the Hybrid Search candidate pool
+- [x] `rag/retrieval/crag.py` — Corrective RAG as a LangGraph graph (grade → correct/rewrite-and-retry/broaden-and-retry), same framework/style as `agents/orchestrator/customer_intelligence_agent.py`
+- [x] `rag/evaluation/hybrid_rerank_eval.py` + `rag/evaluation/crag_eval.py` — real measured hit_rate@k per stage and CRAG correction_rate, extending `precision_at_k.py`/`golden_questions.py`
+- [x] `agents/prompt_registry/` — versioned prompt registry with non-destructive rollback; `mcp/prompts/enterprise_analytics.py` migrated off hardcoded template constants
+- [x] `rag/evaluation/eval_gate.py` + `rag-eval-gate` job in `.github/workflows/ci.yml` — CI fails if a RAG quality metric regresses below its measured threshold
+- **Acceptance criteria:** every new metric is a real measurement against this project's own 24-chunk policy corpus (not an invented/aspirational number — see the honest findings in ADR-026, e.g. hybrid-alone regressing to 0.9333 vs. dense-only's 1.0 on this small corpus before reranking recovers it); the CI eval gate actually fails when a threshold is crossed (verified with `tests/rag/test_eval_gate.py`'s monkeypatched regressions), not just when everything passes.

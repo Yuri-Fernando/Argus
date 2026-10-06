@@ -157,3 +157,23 @@ Conteúdo majoritariamente conceitual (post de LinkedIn), não uma lista de requ
 | **VLM** | ✅ implementado (ver [ADR-015](docs/decisions/ADR-015-fiscal-tax-reform-extension.md)) | `rag/local_stack/document_parser.py::DoclingVlmDocumentParser` — `VlmPipeline` do Docling (IBM Granite-Docling-258M) contra os documentos fiscais escaneados sintéticos. Testado ao vivo: roda de ponta a ponta sem erro, mas produziu saída de baixa qualidade (loop de repetição) no teste real — achado honesto documentado no ADR-015, não escondido; o OCR tradicional (RapidOCR) do pipeline padrão do Docling leu o mesmo documento melhor |
 | **MoE** | ❌ não aplicável | é uma característica de arquitetura interna de modelo, não algo que uma plataforma consumidora de API escolhe — fora do escopo deste projeto |
 | **LAM, LCM, MLM, SAM** | ❌ não aplicável | LAM se sobrepõe conceitualmente com o que os agentes LangGraph já fazem (entender intenção → planejar → agir), mas não é uma categoria de modelo separada disponível via API hoje; LCM/MLM/SAM não têm caso de uso neste domínio (customer intelligence não é segmentação de imagem nem MLM de treinamento) |
+
+## 6. Gaps de `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §2 (AGENTIC AI / RAG / LLMOPS) — outubro/2026
+
+A auditoria de portfólio listava 8 itens para o Argus: "executar uma trilha cloud real; Google ADK adapter; Hybrid Search BM25+dense; reranker; CRAG; RAG/agent evals; prompt registry; eval gate no CI." Dois ficam deliberadamente fora de escopo (decisão do usuário — ver [ADR-026](docs/decisions/ADR-026-hybrid-search-reranker-crag.md) para a justificativa completa):
+
+| Item | Status | Por quê |
+|---|---|---|
+| Trilha cloud real | ❌ fora de escopo | Custa dinheiro — requer decisão/orçamento do usuário, não é uma decisão técnica que este trabalho pode tomar por conta própria |
+| Google ADK adapter | ❌ fora de escopo | Pacote de trabalho separado — adicionar um framework de agente novo (Google ADK) é uma decisão de arquitetura própria, não um complemento incremental a esta mudança |
+
+Os seis restantes, todos implementáveis localmente, ✅ implementados nesta sessão — ver [ADR-026](docs/decisions/ADR-026-hybrid-search-reranker-crag.md) e CHANGELOG.md [2.8.0] para os detalhes e números medidos:
+
+| Item | Onde |
+|---|---|
+| Hybrid Search (BM25+dense) | `rag/retrieval/hybrid_search.py` — RRF sobre BM25 (`rank_bm25`) + dense (`vector_store.py`) |
+| Reranker | `rag/retrieval/reranker.py` — cross-encoder real (`cross-encoder/ms-marco-MiniLM-L-6-v2`) |
+| CRAG | `rag/retrieval/crag.py` — grafo LangGraph com grading + rewrite/broaden + retry |
+| RAG/agent evals (extensão) | `rag/evaluation/hybrid_rerank_eval.py`, `rag/evaluation/crag_eval.py` |
+| Prompt registry | `agents/prompt_registry/` — versionado, com rollback não-destrutivo |
+| Eval gate no CI | `rag/evaluation/eval_gate.py` + job `rag-eval-gate` em `.github/workflows/ci.yml` |

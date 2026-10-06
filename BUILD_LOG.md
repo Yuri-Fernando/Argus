@@ -698,3 +698,83 @@ ADR-015-fiscal-tax-reform-extension.md` (novo), `pyproject.toml` (Pillow em `gen
 
 Nenhuma pendência nova além das já listadas em "Pendências que só você pode resolver" — o domínio
 fiscal é 100% sintético e local, não precisou de nenhuma credencial externa nova.
+
+---
+
+## 2026-10-06 — Hybrid Search + reranker + CRAG + prompt registry + eval gate no CI (ADR-026)
+
+Terceira tentativa desta task (as duas anteriores foram interrompidas antes de qualquer commit —
+uma por reinício de PC, outra por rate limit de API; começada do zero, nada a retomar). Pedido do
+usuário: fechar os gaps de `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §2
+implementáveis localmente — Hybrid Search BM25+dense, reranker, CRAG, extensão dos RAG/agent
+evals, prompt registry, eval gate no CI. Explicitamente fora de escopo (pedido do próprio
+usuário): "executar uma trilha cloud real" e "Google ADK adapter".
+
+**Exploração prévia**: li `rag/local_stack/vector_store.py` (dense-only, `ChromaVectorStore` +
+`FaissVectorStore` documentado-mas-stub), `rag/embeddings/{embedder,ingest}.py`,
+`rag/evaluation/{precision_at_k,golden_questions}.py`, `agents/orchestrator/
+customer_intelligence_agent.py` (padrão LangGraph StateGraph já em uso), `agents/llm_gateway/
+router.py`, `mcp/prompts/enterprise_analytics.py` (prompts hardcoded como constante de módulo —
+exatamente o gap a fechar), e `.github/workflows/ci.yml`.
+
+**Construído, nessa ordem, com testes a cada passo:**
+
+1. `rag/retrieval/hybrid_search.py` — `BM25Index` (`rank_bm25.BM25Okapi`) + `HybridSearcher`
+   (fusão RRF). `rag/embeddings/ingest.py::ingest_documents` ganhou `return_records: bool = False`
+   (com `@overload` para tipagem correta) para o BM25 indexar o mesmo corpus do dense, sem
+   reparsing.
+2. `rag/retrieval/reranker.py` — `CrossEncoderReranker` real (`cross-encoder/ms-marco-MiniLM-L-6-v2`),
+   com um `scorer` injetável (`PairScorer` Protocol) para testar a lógica de reordenação sem
+   rede/modelo.
+3. `rag/retrieval/crag.py` — CRAG como grafo LangGraph (`build_crag_graph`/`run_crag`), mesmo
+   estilo de nó/aresta condicional do orquestrador, mas como *factory* (não singleton de módulo)
+   porque depende de `HybridSearcher`/`CrossEncoderReranker` injetados.
+4. `rag/evaluation/hybrid_rerank_eval.py` + `rag/evaluation/crag_eval.py` — rodados de verdade.
+   **Achado honesto real** (não hipotético): hybrid sozinho regrediu pra 0,9333 hit_rate@3 vs.
+   1,0 do dense-only no corpus de 24 chunks deste projeto — reranking recuperou pra 1,0. Achado
+   honesto #2: ao tentar construir um teste adversarial pra CRAG (filtro de metadado
+   deliberadamente errado), descobri rodando que `BM25Index` não respeita `where` (rank_bm25 não
+   tem conceito de metadado) — então o sinal BM25 sempre ignora o filtro errado, o que por si só
+   já corrige boa parte do problema antes mesmo do loop de correção do CRAG entrar em ação.
+   Documentado nos dois lugares (docstring de `hybrid_search.py` e `ADR-026`), não escondido.
+   correction_rate medido: 12/12 (100%) nas perguntas genuinamente mal-roteadas.
+5. `agents/prompt_registry/` — `PromptRegistry` versionado (YAML, rollback por ponteiro
+   não-destrutivo). Migrei `mcp/prompts/enterprise_analytics.py` pra ler do registry — seedei a
+   versão 1 com o texto byte-idêntico dos templates antigos (extraído via regex do source, não
+   via `import`, porque importar aquele módulo colide com o SDK `mcp` real instalado — ver
+   "achado/gap pré-existente" abaixo).
+6. `rag/evaluation/eval_gate.py` + job `rag-eval-gate` novo em `.github/workflows/ci.yml` — roda
+   os 3 evals e falha com `sys.exit(1)` se qualquer métrica cair abaixo do threshold medido nesta
+   sessão (não um número aspiracional).
+
+**Gap/achado pré-existente, documentado e não corrigido (fora do escopo combinado)**:
+`mcp/prompts/enterprise_analytics.py` faz `from mcp.server.fastmcp import FastMCP` — mas o
+projeto tem seu próprio diretório `mcp/` na raiz (servidor MCP customizado, `mcp/server/`,
+`mcp/tools/`), que colide em nome com o SDK `mcp` real instalado via pip. `import
+mcp.prompts.enterprise_analytics` direto falha com `ModuleNotFoundError: No module named
+'mcp.server.fastmcp'` — confirmado rodando o mesmo import num `git stash` do estado anterior a
+esta sessão (já falhava antes, não é regressão desta mudança). Não investiguei o mecanismo real
+pelo qual `mcp/server/server.py` consegue rodar em produção (provavelmente alguma ordem de
+sys.path específica do processo que de fato inicia o servidor) — fora do escopo combinado com o
+usuário; só documentei para quem for tocar nesse módulo depois não se surpreender.
+
+**Dependências**: `rank-bm25` e `sentence-transformers` adicionados a `genai-extra` em
+`pyproject.toml` — a segunda já era usada de fato por `rag/embeddings/embedder.py` sem estar
+declarada (gap pré-existente, corrigido de brinde).
+
+**Testes**: 30 novos (`tests/rag/test_hybrid_search.py` 6, `tests/rag/test_reranker.py` 5,
+`tests/rag/test_crag.py` 5, `tests/rag/test_eval_gate.py` 5, `tests/agents/test_prompt_registry.py`
+9) + 10 pré-existentes = 40 coletados, suite completa `pytest -q`: **39 passed, 1 skipped**
+(o skip é o `test_gold_snowflake_parity.py` pré-existente, que já exigia credenciais
+Databricks/Snowflake reais antes desta sessão). `tests/rag/__init__.py` foi criado e depois
+removido — tinha colidido com o pacote `rag` de verdade na raiz do projeto sob a convenção de
+import do pytest (`tests/rag` sem `__init__.py` em `tests/` fazia pytest tratá-lo como o módulo
+"rag", colidindo); todos os outros diretórios em `tests/` (ex. `tests/data/`) também não têm
+`__init__.py`, então segui a mesma convenção.
+
+**Docs atualizados**: `CHANGELOG.md` [2.8.0], `ROADMAP.md` Sprint 18 (novo),
+`IMPROVEMENTS_AND_RESEARCH.md` §6 (novo), `docs/decisions/ADR-026-hybrid-search-reranker-crag.md`
+(novo), `pyproject.toml` (deps + marker `reranker_model`).
+
+Nenhuma pendência nova que dependa de credencial externa — tudo roda localmente (os dois modelos
+baixados, embedder multilingual e cross-encoder, são públicos/sem autenticação).
