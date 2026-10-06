@@ -7,6 +7,132 @@ In progress: 3 new notebooks (`07_rag_document_intelligence`, `08_agents_mcp_a2a
 
 ---
 
+## [2.9.0] — 2026-10-06 — MDM Governance: steward, review queue, merge/unmerge, false-merge/split metrics
+
+Fecha a seção "8) DATA GOVERNANCE / MDM" de
+`Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt`: "Repo: Argus já é muito
+forte. Melhorias: Data Owner/Steward, review queue, merge/unmerge, match confidence,
+false merge/split metrics, survivorship por atributo, Golden Record history, SCD2,
+glossary/catalog/lineage, remediation workflow." Implementado como um novo pacote,
+`mdm/governance/`, em cima do pipeline de Entity Resolution + Golden Record existente
+(`mdm/matching/`, `mdm/golden_record/`, `mdm/survivorship/`, Sprints 4-5) — nada no
+pipeline em si foi reescrito, só estendido com um parâmetro opcional (ver "Changed"
+abaixo).
+
+### Added
+- **`mdm/governance/db.py`** — store SQLite compartilhado (`data/mdm/governance.db`,
+  já cobrido pelo `data/mdm/` no `.gitignore` — mesmo tratamento dos parquets do
+  próprio pipeline). Schema com tabela de estado atual + tabela de histórico/log para
+  cada conceito mutável, e uma tabela `lineage_events` única em que toda função
+  mutadora deste pacote grava uma linha (quem mudou o quê, quando, via qual
+  operação) — o pendant, no nível das operações de governança MDM, do lineage
+  automático do Unity Catalog que `governance/lineage.md` documenta para o lado
+  Databricks.
+- **`mdm/governance/stewardship.py`** — Data Owner/Steward: `assign_steward()` /
+  `get_current_steward()` / `get_steward_history()` por `(domain, attribute)`, com
+  histórico completo de troca de ownership (nunca sobrescreve, só supersede). Dá
+  implementação real ao papel `data_steward` que `governance/access_control.md` já
+  descrevia só em prosa ("Approve Golden Record merges... correct survivorship
+  decisions").
+- **`mdm/governance/review_queue.py`** — fila real e persistente (não o snapshot
+  parquet `data/mdm/human_review_queue.parquet`, que continua existindo) de pares
+  HUMAN_REVIEW, com estados `pending`/`approved`/`rejected`, decisor e motivo
+  registrados, e rejeição de decidir o mesmo item duas vezes.
+- **`mdm/governance/merge_ops.py`** — merge/unmerge real e reversível sobre uma
+  tabela `golden_records` própria (seedável a partir do `golden_record.parquet` +
+  `clusters.parquet` reais via `seed_from_pipeline()`). `merge()` grava um snapshot
+  JSON completo do before/after de cada registro tocado **na mesma operação**;
+  `unmerge()` reconstrói o estado exato a partir desse snapshot — não é um "undo" em
+  memória, é releitura de histórico durável, verificado em teste por round-trip
+  (`merge → unmerge` restaura byte-a-byte os dois golden records originais).
+  `match_confidence` agora é um campo de primeira classe no golden record (pior-caso
+  — mínimo — entre as confianças dos merges que formaram o cluster), não só interno
+  às tabelas de scoring de candidatos.
+- **`mdm/governance/remediation.py`** — workflow de remediação: `open_case()` sobre
+  um campo específico de um golden record, `apply_correction()` (ou `close_case()`
+  sem correção), tudo registrado em `golden_record_history` com `cause_type` e
+  `cause_id` rastreáveis — a causa de cada mudança de golden record (merge, unmerge,
+  remediação) é sempre auditável, não só "o valor mudou".
+- **`mdm/governance/metrics.py`** — **false merge rate** e **false split rate**,
+  medidos de verdade contra `data/synthetic/crm/crm_customers_ground_truth.csv`,
+  distintos da precisão/recall em nível de par que
+  `mdm/entity_resolution/evaluation/evaluate.py` já reportava: false merge é a
+  fração de clusters preditos multi-membro que misturam >1 entidade real (um
+  cluster contaminado conta 1, não N pares falso-positivos); false split é a fração
+  de entidades reais multi-registro cujos membros ficaram espalhados em >1 cluster
+  predito.
+  - **Medido contra o output real do pipeline** (`data/mdm/clusters.parquet`, já
+    materializado de uma sessão anterior, 10.384 linhas): **507 clusters
+    multi-membro preditos, 14 contaminados → false merge rate = 2,76%**; **495
+    entidades reais multi-registro, 0 espalhadas → false split rate = 0,00%**.
+    Consistente com o `mdm/README.md` já existente (precisão 0,9687 / recall 1,0 em
+    nível de par) — zero false split bate com recall 1,0 (nenhum falso negativo), e
+    as 14 contaminações de cluster explicam uma fração dos 16 pares falso-positivos
+    relatados (um cluster contaminado de N membros gera até N-1 pares
+    falso-positivos de uma só vez).
+- **`mdm/governance/survivorship_config.py`** — torna a estratégia de survivorship
+  configurável por campo (YAML, `survivorship_config.yaml`) em vez de só hardcoded
+  em `mdm/survivorship/rules.py`. O default reproduz exatamente o comportamento
+  hardcoded atual (testado: mesma decisão, campo a campo, para as mesmas entradas).
+  Nova estratégia `source_priority`, genuinamente multi-fonte — estruturalmente
+  impossível de exercitar contra o dataset real (CRM-only, ver
+  `mdm/survivorship/rules.py`'s docstring), mas testada contra um fixture sintético
+  multi-fonte e pronta para o dia em que uma segunda fonte existir (a prioridade
+  `CRM > Olist > Marketing` que DATA_MODEL.md §4 já documenta, comentada no YAML,
+  pronta para ativar).
+  - **Mudança mínima e não-destrutiva em `mdm/golden_record/build.py`**:
+    `build_golden_records()` ganhou um parâmetro opcional `rules=` (default:
+    `SURVIVORSHIP_RULES`, o dict hardcoded de sempre) — qualquer chamada existente
+    continua idêntica; só quem passa `rules=build_rules_from_config(...)`
+    explicitamente usa o caminho configurável.
+- **`mdm/governance/catalog.py` + `glossary.yaml`** — glossário de termos do domínio
+  MDM/governança, versionado em YAML e consultável em código
+  (`lookup_term()`/`search_terms()`/`list_terms()`), complementar (não substituto)
+  aos catálogos estáticos já existentes `governance/data_catalog.md` e
+  `governance/lineage.md` — aqueles descrevem o catálogo Unity
+  Catalog/Snowflake/Purview; este é o glossário de negócio da camada MDM
+  especificamente (golden record, match confidence, false merge/split,
+  data steward, etc.), pensado para ser lido por um dashboard/agent tool, não só por
+  um humano abrindo um `.md`.
+
+### Changed
+- **`mdm/golden_record/build.py::build_golden_records()`** — novo parâmetro opcional
+  `rules: dict | None = None` (default preserva o comportamento exato de antes).
+
+### Testes
+59 novos testes coletados em `tests/mdm/` (criado nesta sessão, sem `__init__.py` —
+mesma convenção de todo `tests/*` existente), zero mocks do comportamento central
+(SQLite `:memory:` real, snapshots JSON reais, fixtures `pd.Series` reais):
+- `test_stewardship.py` (6), `test_review_queue.py` (9 funções, 12 casos — uma é
+  parametrizada), `test_merge_unmerge.py` (11), `test_remediation.py` (8),
+  `test_metrics_false_merge_split.py` (8, incluindo 1 teste de integração que roda
+  contra o `clusters.parquet` real e pula graciosamente se esse arquivo não existir —
+  mesma convenção de `tests/data/test_gold_snowflake_parity.py`),
+  `test_survivorship_config.py` (7), `test_catalog_glossary.py` (7).
+
+**Bugs reais achados pelos próprios testes durante a escrita** (não hipotéticos):
+1. Um primeiro rascunho do teste `test_false_merge_and_false_split_are_independent_axes`
+   afirmava `false_split_rate == 1.0` num cenário com duas entidades reais
+   multi-registro (`(a,b)` e `(x,y)`), das quais só uma (`(x,y)`) foi de fato
+   espalhada — o valor correto medido pela própria função é `0.5`. O teste (não a
+   função) estava errado; corrigido após a primeira rodada falhar.
+2. `glossary.yaml` tinha três referências cruzadas (`related:`) para termos que não
+   existiam (`source_record`, `crm_customer_id`, e inicialmente `review_queue`) —
+   capturado pelo teste `test_every_related_term_reference_resolves`, que existe
+   exatamente para isso. Corrigido adicionando o termo `review_queue` que faltava e
+   removendo as duas referências que não correspondiam a nenhum termo real.
+
+Suite completa (`pytest -q`): **98 passed, 1 skipped** (baseline conhecido antes desta
+mudança era 39 passed / 1 skipped — 98 = 39 + 59 novos; o skip é o mesmo
+pré-existente de `test_gold_snowflake_parity.py`, que exige credenciais
+Databricks/Snowflake reais). Nada que já passava quebrou.
+
+### Docs atualizados
+`mdm/README.md` (árvore + seção "Governance layer"), `ROADMAP.md` (Sprint 19, novo),
+`IMPROVEMENTS_AND_RESEARCH.md` §7 (novo), `BUILD_LOG.md`.
+
+---
+
 ## [2.8.0] — 2026-10-06 — Hybrid Search + reranker + CRAG + prompt registry + eval gate no CI
 
 Fecha 6 dos 8 gaps de `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §2 ("AGENTIC AI

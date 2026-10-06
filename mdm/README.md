@@ -12,8 +12,26 @@ mdm/
 │   ├── deterministic.py   # Sprint 4 — exact match on email/phone/document_hash
 │   ├── fuzzy.py            # Sprint 4 — Jaro-Winkler + Levenshtein (jellyfish)
 │   └── ml_model.py          # Sprint 5 — Random Forest/XGBoost classifier, tracked in MLflow
-└── survivorship/            # field-level survivorship rule definitions (DATA_MODEL.md §4 table, as code)
+├── survivorship/            # field-level survivorship rule definitions (DATA_MODEL.md §4 table, as code)
+└── governance/               # Sprint 19 — Data Owner/Steward, review queue, reversible merge/unmerge,
+                               # false-merge/split metrics, configurable survivorship, glossary, remediation
+                               # (closes Auditoria §8 "DATA GOVERNANCE / MDM" gaps) — see governance/__init__.py
 ```
+
+## Governance layer (`mdm/governance/`)
+
+The pipeline above resolves entities and builds the Single Customer View;
+`mdm/governance/` is the layer on top that a real MDM program needs:
+Data Owner/Steward assignment, a real review queue (not a parquet
+snapshot), reversible merge/unmerge, entity-level false-merge/false-split
+metrics against the ground truth, per-attribute-configurable
+survivorship, a remediation workflow, and an in-code glossary — plus
+automatic lineage over all of it. State lives in a local SQLite file
+(`data/mdm/governance.db`, gitignored, same treatment as this pipeline's
+own `data/mdm/*.parquet` outputs) because — unlike the append-only
+survivorship log — a review decision or a merge genuinely needs to be
+*mutated and reversed*. See `mdm/governance/__init__.py` for the full
+module map, and CHANGELOG.md [2.9.0] for what was actually measured.
 
 ## Run it
 

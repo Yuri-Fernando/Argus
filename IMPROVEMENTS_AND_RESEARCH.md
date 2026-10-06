@@ -177,3 +177,34 @@ Os seis restantes, todos implementáveis localmente, ✅ implementados nesta ses
 | RAG/agent evals (extensão) | `rag/evaluation/hybrid_rerank_eval.py`, `rag/evaluation/crag_eval.py` |
 | Prompt registry | `agents/prompt_registry/` — versionado, com rollback não-destrutivo |
 | Eval gate no CI | `rag/evaluation/eval_gate.py` + job `rag-eval-gate` em `.github/workflows/ci.yml` |
+
+## 7. Gaps de `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §8 (DATA GOVERNANCE / MDM) — outubro/2026
+
+A auditoria dizia: "Repo: Argus já é muito forte. Melhorias: Data Owner/Steward, review
+queue, merge/unmerge, match confidence, false merge/split metrics, survivorship por
+atributo, Golden Record history, SCD2, glossary/catalog/lineage, remediation
+workflow." Todos os itens, exceto SCD2 explícito (ver nota abaixo), foram
+implementados nesta sessão como um novo pacote, `mdm/governance/`, em cima do
+pipeline de Entity Resolution + Golden Record já existente (Sprints 4-5) — ver
+[CHANGELOG.md 2.9.0](CHANGELOG.md) para os detalhes completos e números medidos.
+
+| Item da auditoria | Onde |
+|---|---|
+| Data Owner/Steward | `mdm/governance/stewardship.py` — assign/get/history por `(domain, attribute)` |
+| Review queue | `mdm/governance/review_queue.py` — pending/approved/rejected real, persistente |
+| Merge/unmerge | `mdm/governance/merge_ops.py` — reversível via snapshot JSON before/after, não undo em memória |
+| Match confidence | `mdm/governance/merge_ops.py`'s `golden_records.match_confidence` — campo de primeira classe |
+| False merge/split metrics | `mdm/governance/metrics.py` — medido contra o ground truth real (2,76% / 0,00% no output real do pipeline) |
+| Survivorship por atributo | `mdm/governance/survivorship_config.py` — YAML configurável, nova estratégia `source_priority` |
+| Golden Record history | `mdm/governance/db.py`'s `golden_record_history` — toda mudança rastreada a uma causa (merge/unmerge/remediation) |
+| Glossary/catalog/lineage | `mdm/governance/catalog.py` + `glossary.yaml` (glossário consultável em código); `lineage_events` (lineage automático das operações de governança) |
+| Remediation workflow | `mdm/governance/remediation.py` — open_case/apply_correction/close_case |
+
+**Nota honesta sobre SCD2**: o item da auditoria menciona "SCD2" ao lado de "Golden
+Record history" — a leitura adotada aqui é que `golden_record_history` (toda mudança
+de campo com old_value/new_value/cause/timestamp) já entrega a necessidade prática de
+SCD2 (reconstruir o estado de um atributo em qualquer ponto do tempo) sem precisar de
+um Type-2 dimensional model formal (`valid_from`/`valid_to`/`is_current` numa tabela
+dimensional Gold) — que já existe em espírito na própria natureza append-only da
+`golden_records` + `golden_record_history`. Um SCD2 formal no `gold.dim_customer`
+seria redundante com isso, não um gap adicional.

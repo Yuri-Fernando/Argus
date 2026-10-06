@@ -778,3 +778,55 @@ import do pytest (`tests/rag` sem `__init__.py` em `tests/` fazia pytest tratá-
 
 Nenhuma pendência nova que dependa de credencial externa — tudo roda localmente (os dois modelos
 baixados, embedder multilingual e cross-encoder, são públicos/sem autenticação).
+
+---
+
+## 2026-10-06 (continuação) — MDM Governance: steward, review queue, merge/unmerge, remediation
+
+Pedido do usuário: fechar `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §8 ("DATA
+GOVERNANCE / MDM") — "Data Owner/Steward, review queue, merge/unmerge, match confidence, false
+merge/split metrics, survivorship por atributo, Golden Record history, SCD2, glossary/catalog/
+lineage, remediation workflow" — "da forma mais completa possível com testes".
+
+**Exploração prévia**: li `mdm/README.md`, `mdm/matching/{deterministic,fuzzy,ml_model}.py`,
+`mdm/golden_record/build.py`, `mdm/survivorship/rules.py`, `mdm/entity_resolution/{run,evaluation/
+evaluate}.py`, `governance/{data_catalog,lineage,access_control}.md`, `DATA_MODEL.md` §4. Confirmei
+que `survivorship_log/` já existia (não duplicado) e que `golden_record.parquet`/
+`clusters.parquet` já estavam materializados de uma sessão anterior — usados para medir métricas
+reais sem precisar re-rodar o pipeline completo (que re-treina um RandomForest).
+
+**Construído**: novo pacote `mdm/governance/` — `db.py` (SQLite compartilhado,
+`data/mdm/governance.db`, já cobrido por `data/mdm/` no `.gitignore`), `stewardship.py`,
+`review_queue.py`, `merge_ops.py`, `remediation.py`, `metrics.py`, `survivorship_config.py` +
+`survivorship_config.yaml`, `catalog.py` + `glossary.yaml`. Uma mudança mínima em
+`mdm/golden_record/build.py::build_golden_records()` (parâmetro opcional `rules=`, default
+preserva comportamento exato). Ver CHANGELOG.md [2.9.0] para a lista completa e a rationale de
+cada módulo.
+
+**Métrica real medida** (não hipotética) — `python -m mdm.governance.metrics` contra o
+`data/mdm/clusters.parquet` real (10.384 linhas, da sessão de Sprint 4/5): 507 clusters
+multi-membro preditos, 14 contaminados (misturam >1 entidade real) → **false merge rate = 2,76%**;
+495 entidades reais multi-registro, 0 espalhadas entre clusters → **false split rate = 0,00%**.
+
+**Bugs reais achados pelos próprios testes** (2, ambos corrigidos):
+1. `test_false_merge_and_false_split_are_independent_axes` — primeiro rascunho do teste afirmava
+   `false_split_rate == 1.0`; rodando, a função retornou `0.5` (correto: duas entidades reais
+   multi-registro no fixture, só uma espalhada). O teste estava errado, não a função — corrigido.
+2. `glossary.yaml` tinha 3 referências cruzadas (`related:`) para termos inexistentes
+   (`source_record`, `crm_customer_id`, e inicialmente `review_queue` antes de eu adicionar esse
+   termo) — capturado por `test_every_related_term_reference_resolves`, exatamente a razão de esse
+   teste existir.
+
+**Testes**: 59 novos itens coletados em `tests/mdm/` (criado sem `__init__.py`, mesma convenção de
+`tests/data/`, `tests/rag/` etc.) — `test_stewardship.py` 6, `test_review_queue.py` 9 funções/12
+casos, `test_merge_unmerge.py` 11, `test_remediation.py` 8, `test_metrics_false_merge_split.py` 8
+(1 teste de integração pula graciosamente sem `clusters.parquet`), `test_survivorship_config.py` 7,
+`test_catalog_glossary.py` 7. Suite completa `pytest -q`: **98 passed, 1 skipped** (baseline antes
+desta sessão: 39 passed, 1 skipped — 98 = 39 + 59; o skip pré-existente de
+`test_gold_snowflake_parity.py` continua o mesmo, nada quebrou).
+
+**Docs atualizados**: `CHANGELOG.md` [2.9.0] (novo), `ROADMAP.md` Sprint 19 (novo),
+`IMPROVEMENTS_AND_RESEARCH.md` §7 (novo), `mdm/README.md` (árvore + seção governance).
+
+Nenhuma pendência nova que dependa de credencial externa — tudo é SQLite local
+(`data/mdm/governance.db`, gitignored) + YAML versionado em git.
