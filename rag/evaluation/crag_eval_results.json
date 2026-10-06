@@ -1,0 +1,177 @@
+{
+  "k": 3,
+  "chunk_count": 24,
+  "num_questions": 15,
+  "num_questions_with_wrong_injected_filter": 12,
+  "num_recovered_by_final_attempt": 12,
+  "num_that_retried_more_than_once": 11,
+  "correction_rate": 1.0,
+  "control_group_hit_rate": 1.0,
+  "results": [
+    {
+      "question": "How many days does a customer have to request a refund after delivery?",
+      "expected_doc_types": [
+        "refund_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 1,
+      "grade": "correct",
+      "corrected": false,
+      "final_hit": true
+    },
+    {
+      "question": "What is the right of withdrawal (arrependimento) window under Brazilian consumer law?",
+      "expected_doc_types": [
+        "refund_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "Which refunds require supervisor approval / human-in-the-loop?",
+      "expected_doc_types": [
+        "refund_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "Are final sale or clearance products eligible for a refund?",
+      "expected_doc_types": [
+        "refund_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "How long does it take to process an approved refund back to the original payment method?",
+      "expected_doc_types": [
+        "refund_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "correct",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "What is the estimated delivery window for the Southeast region (SP, RJ, MG, ES)?",
+      "expected_doc_types": [
+        "delivery_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "When is an order considered late?",
+      "expected_doc_types": [
+        "delivery_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "What happens after 3 failed delivery attempts?",
+      "expected_doc_types": [
+        "delivery_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "Does a late delivery qualify for any automatic refund?",
+      "expected_doc_types": [
+        "delivery_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "How many orders in a rolling 12 months are required to reach Gold loyalty tier?",
+      "expected_doc_types": [
+        "loyalty_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "What benefit does the Platinum loyalty tier give?",
+      "expected_doc_types": [
+        "loyalty_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "incorrect",
+      "corrected": false,
+      "final_hit": true
+    },
+    {
+      "question": "Do VIP-segmented customers automatically get Gold-tier loyalty benefits?",
+      "expected_doc_types": [
+        "loyalty_policy"
+      ],
+      "filter_was_wrong": true,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "What personal data does the platform collect about customers?",
+      "expected_doc_types": [
+        "privacy_policy"
+      ],
+      "filter_was_wrong": false,
+      "attempts": 2,
+      "grade": "incorrect",
+      "corrected": false,
+      "final_hit": true
+    },
+    {
+      "question": "How are government ID numbers stored, if at all?",
+      "expected_doc_types": [
+        "privacy_policy"
+      ],
+      "filter_was_wrong": false,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    },
+    {
+      "question": "How long does the company take to fulfil a data access or deletion request under LGPD?",
+      "expected_doc_types": [
+        "privacy_policy"
+      ],
+      "filter_was_wrong": false,
+      "attempts": 2,
+      "grade": "ambiguous",
+      "corrected": true,
+      "final_hit": true
+    }
+  ]
+}
