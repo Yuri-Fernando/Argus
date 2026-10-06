@@ -48,3 +48,42 @@ jobs:
           name: pytest-cache
           path: .pytest_cache
           retention-days: 3
+
+  rag-eval-gate:
+    name: RAG eval gate (hybrid search + reranker + CRAG)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Separate job, not a step in lint-and-test: this downloads two real models (a multilingual
+    # sentence-transformers embedder and a cross-encoder reranker, ADR-026) and runs real
+    # retrieval/CRAG — slower than the rest of the unit suite and deserves its own clearly
+    # labeled pass/fail rather than being buried inside `make test`'s output. See
+    # rag/evaluation/eval_gate.py for the thresholds (each set from this project's own first real
+    # measurement, not a guess) and CHANGELOG.md [2.8.0] for how they were measured.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+          cache-dependency-path: pyproject.toml
+
+      - name: Install project with genai-extra (RAG local stack + hybrid search + reranker deps)
+        run: pip install -e ".[genai-extra]"
+
+      - name: Run RAG eval gate
+        run: python -m rag.evaluation.eval_gate
+
+      - name: Upload eval result JSON (debugging aid, always — not just on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-eval-gate-results
+          path: |
+            rag/evaluation/precision_at_k_results.json
+            rag/evaluation/hybrid_rerank_eval_results.json
+            rag/evaluation/crag_eval_results.json
+          retention-days: 14
+          if-no-files-found: ignore
