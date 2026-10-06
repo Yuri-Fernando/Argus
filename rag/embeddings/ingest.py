@@ -9,6 +9,7 @@ Orchestration only: calls `rag.parsing.load_and_parse_documents` (which itself c
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal, overload
 
 from rag.embeddings.embedder import LocalEmbedder
 from rag.local_stack.document_parser import DocumentChunk
@@ -18,13 +19,36 @@ from rag.parsing.load_documents import DEFAULT_DOCUMENTS_DIR, load_and_parse_doc
 DEFAULT_PERSIST_DIR = str(Path(__file__).resolve().parents[2] / "data" / "rag" / "chroma")
 
 
+@overload
+def ingest_documents(
+    documents_dir: str | Path = ...,
+    *,
+    persist_directory: str = ...,
+    embedder: LocalEmbedder | None = ...,
+    vector_store: VectorStore | None = ...,
+    return_records: Literal[False] = ...,
+) -> tuple[VectorStore, int]: ...
+
+
+@overload
+def ingest_documents(
+    documents_dir: str | Path = ...,
+    *,
+    persist_directory: str = ...,
+    embedder: LocalEmbedder | None = ...,
+    vector_store: VectorStore | None = ...,
+    return_records: Literal[True],
+) -> tuple[VectorStore, int, list[VectorRecord]]: ...
+
+
 def ingest_documents(
     documents_dir: str | Path = DEFAULT_DOCUMENTS_DIR,
     *,
     persist_directory: str = DEFAULT_PERSIST_DIR,
     embedder: LocalEmbedder | None = None,
     vector_store: VectorStore | None = None,
-) -> tuple[VectorStore, int]:
+    return_records: bool = False,
+) -> tuple[VectorStore, int] | tuple[VectorStore, int, list[VectorRecord]]:
     """Parse every policy document, embed its chunks, and upsert them into the vector store.
 
     Args:
@@ -34,10 +58,16 @@ def ingest_documents(
         embedder: injected embedding function; defaults to a fresh `LocalEmbedder`.
         vector_store: injected vector store; defaults to a fresh `ChromaVectorStore` at
             `persist_directory`.
+        return_records: when True, also return the list of `VectorRecord`s that were upserted —
+            `rag/retrieval/hybrid_search.py::build_hybrid_searcher` needs these to build its BM25
+            index over the *same* corpus the dense store holds, without re-parsing documents.
+            Default False keeps the original 2-tuple return for existing callers
+            (`rag/evaluation/precision_at_k.py`).
 
     Returns:
-        `(vector_store, chunk_count)` — the populated store and how many chunks were indexed, so
-        callers (e.g. the evaluation script) can assert against a non-zero count.
+        `(vector_store, chunk_count)`, or `(vector_store, chunk_count, records)` if
+        `return_records=True` — the populated store, how many chunks were indexed, and
+        (optionally) the records themselves.
     """
     embedder = embedder or LocalEmbedder()
     store = vector_store or ChromaVectorStore(persist_directory=persist_directory, embedding_fn=embedder)
@@ -45,7 +75,7 @@ def ingest_documents(
     parsed = load_and_parse_documents(documents_dir)
     all_chunks: list[DocumentChunk] = [chunk for chunks in parsed.values() for chunk in chunks]
     if not all_chunks:
-        return store, 0
+        return (store, 0, []) if return_records else (store, 0)
 
     embeddings = embedder([chunk.text for chunk in all_chunks])
     records = [
@@ -63,6 +93,8 @@ def ingest_documents(
         for chunk, embedding in zip(all_chunks, embeddings)
     ]
     store.upsert(records)
+    if return_records:
+        return store, len(records), records
     return store, len(records)
 
 

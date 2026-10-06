@@ -62,6 +62,13 @@ genai-extra = [
     "faiss-cpu>=1.8",
     "agno>=1.0",
     "google-genai>=0.1",
+    # sentence-transformers: powers both rag/embeddings/embedder.py's dense embedder (gap in this
+    # list pre-dating this change — the module already imported it) and the two additions below
+    # it enables: rag/retrieval/reranker.py's cross-encoder reranker, and rank_bm25 for the
+    # lexical half of rag/retrieval/hybrid_search.py's Hybrid Search (BM25+dense RRF fusion).
+    # See docs/decisions/ADR-026-hybrid-search-reranker-crag.md.
+    "sentence-transformers>=3.0",
+    "rank-bm25>=0.2",
     # Pillow: renders the synthetic "scanned" fiscal documents (ADR-015) that give the VLM
     # parsing path (rag/local_stack/document_parser.py::DoclingVlmDocumentParser) something real
     # to parse. Lives here, not in core `dependencies`, for the same reason as the rest of this
@@ -79,4 +86,5 @@ testpaths = ["tests"]
 markers = [
     "integration: exige brokers/serviços externos (Kafka/RabbitMQ) — roda com RUN_INTEGRATION=1 após `make up-enterprise`",
     "finetune: baixa um LLM (~1GB) e treina de verdade (LoRA/QLoRA) — roda com RUN_FINETUNE=1; lento e pesado para o default",
+    "reranker_model: baixa o modelo cross-encoder real (~67M params) e roda inferência de verdade — pula graciosamente sem rede/modelo.",
 ]
