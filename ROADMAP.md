@@ -211,3 +211,20 @@ Not a core-scope sprint — closes `Auditoria_Portfolio_Skills_Stacks_Repos_Cert
 - [x] `mdm/governance/catalog.py` + `glossary.yaml` — in-code, versioned MDM/governance glossary, queryable (not only readable as static Markdown)
 - [x] `mdm/governance/db.py`'s `lineage_events` table — automatic lineage over every governance operation above (who changed what, when, via which operation)
 - **Acceptance criteria:** every mutating operation is backed by real SQLite state (`data/mdm/governance.db`, gitignored like the pipeline's own parquet outputs) and a real test exercising it with no mocks of the core logic; `unmerge()` is verified to restore the exact prior golden-record state, not an approximation; false-merge/split rates are measured against the real `crm_customers_ground_truth.csv` and the real `data/mdm/clusters.parquet`, not invented numbers.
+
+### Sprint 20 — Data contracts, CDC, lineage, schema registry, feature store, benchmark (audit gap closure, outubro/2026) ✅
+
+Not a core-scope sprint — closes most of `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §3
+("DATA ENGINEERING / LAKEHOUSE"): data contracts, CDC, OpenLineage-shaped lineage, schema evolution, feature
+store, benchmark de custo/performance. Out of scope, by design: "executar uma trilha cloud real" (costs
+money / user decision) and "incremental dbt" / "SCD2 no Gold" (not implemented this round — depth over
+breadth on 5 real items beat shallow coverage of 8; GX/Soda was already real since Sprint 3, not reworked).
+See [CHANGELOG.md 2.10.0](CHANGELOG.md).
+
+- [x] `data_quality/contracts/` — declarative per-dataset contract (schema + SLA + owner, `definitions/*.yaml`) validated against the real Silver DataFrame; `validate_or_raise()` raises `ContractViolationError` on any `breaking` violation, a new unexpected column is only a `warning`
+- [x] `ingestion/cdc/capture.py` — real snapshot-diff CDC: per-row stable hash of non-key columns, diff by key against the previous snapshot (insert/update/delete), append-only changelog, overwritten "last known state" snapshot — a row with an identical hash produces no changelog entry at all (what makes it incremental)
+- [x] `lakehouse/lineage/emitter.py` — OpenLineage-spec-shaped events (producer/job/run/inputs/outputs + facets), persisted locally (SQLite for querying + append-only JSONL holding the exact payload a real OpenLineage HTTP backend would receive); honest caveat documented: no `openlineage-python` lib, no real backend wired up yet
+- [x] `lakehouse/schema_registry/registry.py` — real schema evolution: `enforce_schema` no longer hard-crashes on a missing/retyped column; it diffs against the last registered version, records the drift in `schema_evolution_events`, and lets the caller degrade gracefully (default-fill, keep new column, log type change)
+- [x] `ml/feature_store/store.py` — minimal SQLite feature store with point-in-time-correct lookups (`feature_values` append-only; `get_features(..., as_of=T)` resolves the greatest `event_timestamp <= T`, never the latest row) — the actual leakage guarantee a training-label point-in-time join needs, with a dedicated leakage test
+- [x] `benchmarks/run_pipeline_benchmark.py` — real (no-mock) measurement of a full Bronze→Silver→DQ run: 8.537s, 92,500 rows, 10,835.6 records/s, 1.13% failure rate (1,045/92,500 quarantined by real DQ rules); cost estimate is a documented extrapolation from Azure Databricks' public list price, not an invented number — `benchmarks/pipeline.md`'s table is filled with real numbers instead of empty cells
+- **Acceptance criteria:** every new number in `benchmarks/pipeline.md` comes from an actual measured run, not a guess; a contract violation actually raises and is caught by a test, not just logged; `schema_registry` is proven not to crash the pipeline on a missing/retyped column where `enforce_schema` used to; the feature store's point-in-time lookup is proven not to leak a future value via a dedicated test. `pytest`: 134 passed, 1 skipped (same pre-existing Databricks/Snowflake skip).

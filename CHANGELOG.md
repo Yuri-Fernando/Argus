@@ -7,6 +7,68 @@ In progress: 3 new notebooks (`07_rag_document_intelligence`, `08_agents_mcp_a2a
 
 ---
 
+## [2.10.0] — 2026-10-06 — Data contracts, CDC, lineage (OpenLineage-shaped), schema registry, feature store, benchmark
+
+Fecha a maior parte da seção "3) DATA ENGINEERING / LAKEHOUSE" de
+`Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt`: "Airflow real, OpenLineage,
+GX/Soda real, data contracts, CDC, schema evolution, incremental dbt, SCD2, feature
+store, benchmark de custo/performance e principalmente deploy real de uma trilha." —
+"deploy real de uma trilha" fica de fora (decisão de custo/infra do usuário), assim
+como "incremental dbt"/"SCD2 no Gold" (não implementados nesta rodada — priorizou-se
+qualidade e completude de 5 itens reais sobre cobertura superficial de 8; GX/Soda já
+estava real desde o Sprint 3, não foi retrabalhado).
+
+### Added
+- **`data_quality/contracts/`** — contrato declarativo por dataset Silver
+  (`definitions/*.yaml`: schema + SLA + owner) validado contra o DataFrame real.
+  `validator.py::validate_or_raise()` levanta `ContractViolationError` em qualquer
+  violação `breaking` (coluna faltando, mudança incompatível de tipo, SLA quebrado) —
+  quebra de contrato é falha visível, não silenciosa; coluna nova inesperada é só
+  `warning` (postura forward-compatible, consistente com o schema registry).
+- **`ingestion/cdc/capture.py`** — CDC real por snapshot-diff: hash estável das colunas
+  não-chave por linha, diff contra o snapshot anterior por chave
+  (insert/update/delete), changelog append-only (nunca sobrescrito), snapshot novo
+  sobrescrito (representa só o último estado conhecido). Incremental de verdade: linha
+  com hash idêntico não gera entrada de changelog.
+- **`lakehouse/lineage/emitter.py`** — eventos no formato do spec OpenLineage
+  (producer/job/run/inputs/outputs com facets), persistidos localmente: SQLite
+  (`data/lakehouse/lineage.db`) para consulta + JSONL append-only
+  (`data/lakehouse/lineage/events.jsonl`) com o payload exato que um backend
+  OpenLineage HTTP real receberia. Limitação documentada no próprio docstring: não usa
+  a lib `openlineage-python` nem um backend real hoje.
+- **`lakehouse/schema_registry/registry.py`** — schema evolution real: antes,
+  `lakehouse/silver/common.py::enforce_schema` dava `raise ValueError` na primeira
+  coluna faltando/tipo mudado, derrubando o pipeline inteiro. Agora o registry detecta o
+  drift (diff contra a última versão registrada), grava a versão nova +
+  `schema_evolution_events` (histórico consultável) e deixa o caller decidir como
+  degradar (default-fill coluna faltando, manter coluna nova, logar mudança de tipo) em
+  vez de crashar. `lakehouse/run_pipeline.py` e os módulos `lakehouse/silver/*.py`
+  foram ajustados para usar o registry.
+- **`ml/feature_store/store.py`** — feature store mínimo com SQLite, point-in-time
+  correto: `feature_values` é append-only (nunca UPDATE in-place), e
+  `get_features(..., as_of=T)` resolve por `(entity, feature)` a linha com o maior
+  `event_timestamp <= T` — nunca a mais recente globalmente. É exatamente a garantia
+  contra leakage que um join point-in-time contra labels de treino precisa; testado em
+  `tests/ml/test_feature_store.py` com um teste de leakage dedicado.
+- **`benchmarks/run_pipeline_benchmark.py`** — mede de verdade (sem mock) um run
+  completo Bronze→Silver→DQ via `lakehouse.run_pipeline.run()`: 8,537 s, 92.500 linhas
+  (5 tabelas sintéticas), 10.835,6 registros/s, 1,13% de taxa de falha (1.045/92.500
+  linhas em quarentena pelas regras de DQ reais). Estimativa de custo é extrapolação
+  documentada a partir do preço público do Azure Databricks Jobs Compute
+  ($0.15/DBU-hora, citado), não uma fatura real — `benchmarks/pipeline.md` tem a
+  tabela preenchida com números reais em vez de linhas vazias.
+
+### Testing
+- Testes novos sem mock do comportamento central: `tests/data_quality/test_contracts.py`,
+  `tests/ingestion/test_cdc.py`, `tests/lakehouse/test_lineage.py`,
+  `tests/lakehouse/test_schema_evolution.py`, `tests/ml/test_feature_store.py`,
+  `tests/benchmarks/test_pipeline_benchmark.py`.
+- `pytest` completo: **134 passed, 1 skipped** (era 98 passed/1 skipped antes desta
+  entrada — o skip é o mesmo pré-existente de `test_gold_snowflake_parity.py`,
+  credenciais Databricks/Snowflake reais).
+
+---
+
 ## [2.9.0] — 2026-10-06 — MDM Governance: steward, review queue, merge/unmerge, false-merge/split metrics
 
 Fecha a seção "8) DATA GOVERNANCE / MDM" de

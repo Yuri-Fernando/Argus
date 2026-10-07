@@ -830,3 +830,55 @@ desta sessão: 39 passed, 1 skipped — 98 = 39 + 59; o skip pré-existente de
 
 Nenhuma pendência nova que dependa de credencial externa — tudo é SQLite local
 (`data/mdm/governance.db`, gitignored) + YAML versionado em git.
+
+---
+
+## 2026-10-06 — Sprint 20: Data contracts, CDC, lineage, schema registry, feature store, benchmark
+
+Mesma história do "6 agentes paralelos caíram por limite de sessão" do topo deste arquivo se repetiu:
+o agente que implementou este sprint foi cortado por rate limit (`claude-sonnet-5`, reset 23:20
+America/Sao_Paulo) bem na reta final, logo após terminar o código e os testes e no meio de rodar o
+`pytest` de confirmação — nenhum commit tinha sido feito ainda. A sessão orquestradora assumiu a partir
+daqui: rodou `pytest` (confirmou 134 passed, 1 skipped, nada perdido), e escreveu esta entrada +
+CHANGELOG [2.10.0] + Sprint 20 do ROADMAP manualmente antes de commitar, porque o agente não chegou a
+essa etapa.
+
+**Implementado** (fecha a maior parte de `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt` §3):
+- `data_quality/contracts/` (`loader.py`, `validator.py`, `definitions/*.yaml` para as 5 tabelas Silver)
+  — contrato declarativo (schema+SLA+owner) validado contra o DataFrame real; violação `breaking` levanta
+  `ContractViolationError`, coluna nova inesperada é só `warning`.
+- `ingestion/cdc/capture.py` — CDC real por snapshot-diff (hash estável por linha, insert/update/delete
+  por chave, changelog append-only, snapshot sobrescrito).
+- `lakehouse/lineage/emitter.py` — eventos no formato OpenLineage spec, persistidos em SQLite
+  (`data/lakehouse/lineage.db`) + JSONL append-only (`data/lakehouse/lineage/events.jsonl`). Limitação
+  honesta documentada: sem lib `openlineage-python`, sem backend real hoje.
+- `lakehouse/schema_registry/registry.py` — schema evolution real: `lakehouse/silver/common.py`'s
+  `enforce_schema` não crasha mais em coluna faltando/tipo mudado; registra o drift versionado
+  (`schema_evolution_events`) e deixa o caller decidir como degradar. `run_pipeline.py` e os 5 módulos
+  `lakehouse/silver/*.py` foram ajustados para usar o registry.
+- `ml/feature_store/store.py` + `materialize.py` — feature store mínimo SQLite com lookup
+  point-in-time correto (`get_features(..., as_of=T)` nunca retorna um valor "futuro"), testado com um
+  teste de leakage dedicado.
+- `benchmarks/run_pipeline_benchmark.py` — mede de verdade (sem mock) um run completo
+  Bronze→Silver→DQ: 8,537s, 92.500 linhas, 10.835,6 registros/s, 1,13% falha (1.045/92.500 em
+  quarentena). Custo é extrapolação documentada do preço público Azure Databricks Jobs Compute
+  ($0.15/DBU-h), não uma fatura real. `benchmarks/pipeline.md` preenchido com números reais.
+
+**Fora de escopo nesta rodada** (documentado, não esquecido): "executar uma trilha cloud real"
+(custo/decisão do usuário) e "incremental dbt"/"SCD2 no Gold" (não implementados — priorizou-se
+profundidade real em 5 itens sobre cobertura superficial de 8; GX/Soda já era real desde o Sprint 3,
+não foi retrabalhado). Registrado em `IMPROVEMENTS_AND_RESEARCH.md` para retomar depois se fizer
+sentido.
+
+**Testes**: `tests/data_quality/test_contracts.py`, `tests/ingestion/test_cdc.py`,
+`tests/lakehouse/test_lineage.py`, `tests/lakehouse/test_schema_evolution.py`,
+`tests/ml/test_feature_store.py`, `tests/benchmarks/test_pipeline_benchmark.py` — todos sem mock do
+comportamento central. Suite completa `pytest -q`: **134 passed, 1 skipped** (baseline antes desta
+sessão: 98 passed, 1 skipped — 134 = 98 + 36 testes novos; o skip pré-existente de
+`test_gold_snowflake_parity.py` continua o mesmo).
+
+**Docs atualizados**: `CHANGELOG.md` [2.10.0] (novo), `ROADMAP.md` Sprint 20 (novo), esta entrada do
+BUILD_LOG.md.
+
+Nenhuma pendência nova que dependa de credencial externa — tudo é SQLite local (gitignored) + YAML
+versionado em git.
