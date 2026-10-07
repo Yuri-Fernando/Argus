@@ -21,5 +21,5 @@ SCHEMA = {
 def build(bronze_df: pd.DataFrame) -> pd.DataFrame:
     df = drop_exact_duplicates(bronze_df, subset=["interaction_id"])
     df["channel"] = df["channel"].astype("string").str.strip().str.lower()
-    df = enforce_schema(df, SCHEMA)
+    df = enforce_schema(df, SCHEMA, table_name="campaign_interaction")
     return df

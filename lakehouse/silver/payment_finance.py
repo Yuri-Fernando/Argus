@@ -21,5 +21,5 @@ def build(bronze_df: pd.DataFrame) -> pd.DataFrame:
     df = drop_exact_duplicates(bronze_df, subset=["payment_id"])
     for col in ("method", "status"):
         df[col] = df[col].astype("string").str.strip().str.lower()
-    df = enforce_schema(df, SCHEMA)
+    df = enforce_schema(df, SCHEMA, table_name="payment_finance")
     return df

@@ -25,5 +25,5 @@ def build(bronze_df: pd.DataFrame) -> pd.DataFrame:
     for col in ("event_type", "device", "browser", "source"):
         df[col] = df[col].astype("string").str.strip().str.lower()
     df["campaign"] = df["campaign"].astype("string").str.strip()
-    df = enforce_schema(df, SCHEMA)
+    df = enforce_schema(df, SCHEMA, table_name="web_event")
     return df

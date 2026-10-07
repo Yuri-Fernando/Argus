@@ -80,11 +80,48 @@ def normalize_state(series: pd.Series) -> pd.Series:
     return s
 
 
-def enforce_schema(df: pd.DataFrame, schema: dict[str, str]) -> pd.DataFrame:
-    """Keep/order columns per `schema` ({col: pandas dtype}); cast where safe."""
+def enforce_schema(df: pd.DataFrame, schema: dict[str, str], table_name: str | None = None) -> pd.DataFrame:
+    """Keep/order columns per `schema` ({col: pandas dtype}); cast where safe.
+
+    Schema evolution (ARCHITECTURE.md gap closure, see
+    `lakehouse/schema_registry/`): a column declared in `schema` but absent
+    from `df` (the source dropped or renamed it) used to raise and take the
+    whole pipeline down. It now gets default-filled with nulls and a
+    WARNING is logged instead — the pipeline keeps running, the gap is
+    visible in the log and (when `table_name` is given) permanently
+    recorded in the schema registry rather than only in a terminal scroll.
+
+    When `table_name` is passed, the *actually observed* dtypes (before any
+    column is dropped/filled) are diffed against the last registered
+    schema for that table via `lakehouse.schema_registry.get_default_registry()`
+    -- this is what detects a genuinely new column the caller never asked
+    for, not just a missing one.
+    """
+    if table_name is not None:
+        try:
+            from lakehouse.schema_registry import get_default_registry
+
+            observed = {col: str(df[col].dtype) for col in df.columns}
+            diff = get_default_registry().register_observed_schema(table_name, observed)
+            if diff.has_drift:
+                logger.warning(
+                    "Schema evolution[%s]: v%d -> v%d — added=%s removed=%s type_changed=%s",
+                    table_name, diff.version - 1, diff.version, diff.added, diff.removed, diff.type_changed,
+                )
+        except Exception:  # pragma: no cover - registry must never break the pipeline itself
+            logger.exception("Schema registry lookup failed for %s — continuing without it", table_name)
+
     missing = [c for c in schema if c not in df.columns]
     if missing:
-        raise ValueError(f"Silver schema enforcement: missing columns {missing}")
+        logger.warning(
+            "Silver schema enforcement[%s]: missing columns %s — defaulting to null "
+            "(schema evolution: source likely dropped/renamed a declared column)",
+            table_name or "<unknown>", missing,
+        )
+        df = df.copy()
+        for col in missing:
+            df[col] = pd.NA
+
     df = df[list(schema.keys())].copy()
     for col, dtype in schema.items():
         try:

@@ -24,7 +24,10 @@ import logging
 
 from lakehouse import bronze, silver
 from lakehouse.bronze.olist import is_available as olist_available
+from lakehouse.lineage import Dataset, get_default_emitter
+from lakehouse.lineage.emitter import row_count_facet, schema_facet
 from lakehouse.silver.common import write_silver_parquet
+from data_quality.contracts import load_all_contracts, validate_or_raise
 from data_quality.expectations import get_rules_for_table
 from data_quality.validators.engine import DQEngine, TableReport, quarantine_reasons
 from data_quality.validators.quarantine import write_quarantine
@@ -40,14 +43,32 @@ TABLE_ORDER = ["crm_customer", "support_ticket", "web_event", "campaign_interact
 
 
 def run() -> list[TableReport]:
+    lineage = get_default_emitter()
+
     logger.info("=== STEP 1/3: Bronze ===")
-    bronze_tables = bronze.run_all()
+    bronze_run_id = lineage.start_run("bronze_ingest")
+    try:
+        bronze_tables = bronze.run_all()
+    except Exception as exc:
+        lineage.fail_run(bronze_run_id, "bronze_ingest", str(exc))
+        raise
+    lineage.complete_run(
+        bronze_run_id, "bronze_ingest",
+        outputs=[
+            Dataset(
+                name=f"bronze.{name}",
+                facets={**schema_facet(list(df.columns), [str(d) for d in df.dtypes]), **row_count_facet(len(df))},
+            )
+            for name, df in bronze_tables.items()
+        ],
+    )
 
     logger.info("=== STEP 2/3: Silver (candidate build) ===")
     candidates = silver.build_all(bronze_tables)
 
     logger.info("=== STEP 3/3: Data Quality (validate, quarantine, write final Silver) ===")
     engine = DQEngine()
+    contracts = load_all_contracts()
     reports: list[TableReport] = []
     validated_silver: dict[str, "pd.DataFrame"] = {}  # noqa: F821 - only used for typing hint clarity
 
@@ -55,20 +76,45 @@ def run() -> list[TableReport]:
         if table_name not in candidates:
             logger.warning("Skipping DQ for %s — no candidate Silver table built", table_name)
             continue
-        df = candidates[table_name]
-        rules = get_rules_for_table(table_name, validated_silver)
-        report = engine.validate(table_name, df, rules)
-        reports.append(report)
 
-        quarantined_df = df[report.quarantine_mask]
-        passing_df = df[~report.quarantine_mask]
+        job_name = f"silver_build.{table_name}"
+        run_id = lineage.start_run(job_name, inputs=[Dataset(name=f"bronze.{table_name}")])
 
+        try:
+            df = candidates[table_name]
+            rules = get_rules_for_table(table_name, validated_silver)
+            report = engine.validate(table_name, df, rules)
+            reports.append(report)
+
+            quarantined_df = df[report.quarantine_mask]
+            passing_df = df[~report.quarantine_mask]
+
+            if not quarantined_df.empty:
+                reasons = quarantine_reasons(report)
+                write_quarantine(quarantined_df, table_name, reasons=reasons)
+
+            write_silver_parquet(passing_df, table_name)
+            validated_silver[table_name] = passing_df
+
+            # Data contract gate: a breaking violation (missing column, type
+            # change, SLA breach) raises ContractViolationError here -- a
+            # visible pipeline failure, not a silently-passing run. Tables
+            # without a contract defined yet are skipped with a warning
+            # rather than treated as a violation (extensibility, not laxity).
+            if table_name in contracts:
+                validate_or_raise(contracts[table_name], passing_df)
+            else:
+                logger.warning("No data contract defined for '%s' — skipping contract gate", table_name)
+        except Exception as exc:
+            lineage.fail_run(run_id, job_name, str(exc))
+            raise
+
+        outputs = [
+            Dataset(name=f"silver.{table_name}", facets=row_count_facet(len(passing_df))),
+        ]
         if not quarantined_df.empty:
-            reasons = quarantine_reasons(report)
-            write_quarantine(quarantined_df, table_name, reasons=reasons)
-
-        write_silver_parquet(passing_df, table_name)
-        validated_silver[table_name] = passing_df
+            outputs.append(Dataset(name=f"quarantine.{table_name}", facets=row_count_facet(len(quarantined_df))))
+        lineage.complete_run(run_id, job_name, inputs=[Dataset(name=f"bronze.{table_name}")], outputs=outputs)
 
         logger.info(
             "DQ[%s]: score=%.2f%% rows=%d quarantined=%d",

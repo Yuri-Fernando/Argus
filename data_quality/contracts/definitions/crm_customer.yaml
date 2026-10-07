@@ -1,0 +1,24 @@
+# Data contract for Silver `crm_customer` (mirrors lakehouse/silver/crm_customer.py::SCHEMA).
+# max_null_rate.email = 0.05: the synthetic generator deliberately leaves ~2.2% of
+# emails null (data/synthetic/config.yaml dirty_rates) -- 0.05 gives real headroom
+# without being an invented/arbitrary number (measured actual rate: 0.0222).
+dataset: crm_customer
+owner: data-engineering@argus
+version: 1
+schema:
+  crm_customer_id: string
+  name: string
+  email: string
+  phone: string
+  document_hash: string
+  birth_date: datetime64[ns]
+  address: string
+  city: string
+  state: string
+  created_at: datetime64[ns]
+  updated_at: datetime64[ns]
+sla:
+  min_rows: 5000          # measured Silver volume: 10384 rows -- half as a floor, not the exact count
+  max_null_rate:
+    email: 0.05
+    crm_customer_id: 0.0

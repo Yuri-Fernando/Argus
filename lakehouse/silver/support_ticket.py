@@ -21,5 +21,5 @@ def build(bronze_df: pd.DataFrame) -> pd.DataFrame:
     df = drop_exact_duplicates(bronze_df, subset=["ticket_id"])
     for col in ("category", "priority", "sentiment", "resolution_status"):
         df[col] = df[col].astype("string").str.strip().str.lower()
-    df = enforce_schema(df, SCHEMA)
+    df = enforce_schema(df, SCHEMA, table_name="support_ticket")
     return df

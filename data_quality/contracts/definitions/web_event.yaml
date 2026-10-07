@@ -1,0 +1,22 @@
+# Data contract for Silver `web_event` (mirrors lakehouse/silver/web_event.py::SCHEMA).
+# max_null_rate.campaign = 0.85: most web events are organic (no campaign attribution)
+# -- measured actual rate is 0.70, 0.85 leaves real headroom without masking a genuine
+# attribution-pipeline regression (e.g. if it ever hit 1.0, every event would be organic).
+dataset: web_event
+owner: marketing-analytics@argus
+version: 1
+schema:
+  session_id: string
+  customer_id: string
+  event_type: string
+  product_id: string
+  timestamp: datetime64[ns]
+  device: string
+  browser: string
+  source: string
+  campaign: string
+sla:
+  min_rows: 20000          # measured Silver volume: 49429 rows
+  max_null_rate:
+    campaign: 0.85
+    session_id: 0.0

@@ -36,5 +36,5 @@ def build(bronze_df: pd.DataFrame) -> pd.DataFrame:
     df["city"] = normalize_city(df["city"])
     df["state"] = normalize_state(df["state"])
     df["address"] = df["address"].astype("string").str.strip()
-    df = enforce_schema(df, SCHEMA)
+    df = enforce_schema(df, SCHEMA, table_name="crm_customer")
     return df

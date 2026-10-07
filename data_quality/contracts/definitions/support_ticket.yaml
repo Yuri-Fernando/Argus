@@ -1,0 +1,20 @@
+# Data contract for Silver `support_ticket` (mirrors lakehouse/silver/support_ticket.py::SCHEMA).
+# max_null_rate.resolved_at = 0.25: an open (unresolved) ticket legitimately has no
+# resolved_at -- measured actual rate is 0.1344, 0.25 leaves real headroom.
+dataset: support_ticket
+owner: customer-support@argus
+version: 1
+schema:
+  ticket_id: string
+  customer_id: string
+  category: string
+  priority: string
+  sentiment: string
+  created_at: datetime64[ns]
+  resolved_at: datetime64[ns]
+  resolution_status: string
+sla:
+  min_rows: 1000           # measured Silver volume: 1972 rows
+  max_null_rate:
+    resolved_at: 0.25
+    ticket_id: 0.0
