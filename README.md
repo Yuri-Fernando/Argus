@@ -1,52 +1,116 @@
-# 🦉 Argus
+# 🦉 Argus — plataforma de Dados & IA para Customer Intelligence, de ponta a ponta
 
-### Python · Databricks · Snowflake · dbt · MLflow · LangGraph · Agno · MCP · RAG · Kubernetes · Terraform
+### Python · Databricks · Snowflake · dbt · MLflow · LangGraph · Agno · MCP · RAG (Hybrid Search + CRAG) · Kubernetes · Terraform
 
-## Status
-
-🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local. Deploy em nuvem real (Azure, Databricks, Snowflake, Power BI) ainda não executado.
-
-Plataforma full-stack de Dados & IA para Customer Intelligence corporativo, cobrindo de ponta a ponta as competências técnicas mais recorrentes em vagas de Engenharia de Dados, Governança/MDM, MLOps e Engenharia de IA (LLMs, agentes, RAG, MCP). O projeto é inspirado em requisitos reais de mercado, mas não representa nenhuma empresa específica — é uma plataforma simulada, construída como peça de portfólio.
-
-A partir da **v2 (arquitetura enterprise)**, o Argus também é usado como **referência de arquitetura de software e system design corporativo**: DDD com bounded contexts, microsserviços poliglotas (Java/Spring + Python/FastAPI), arquitetura orientada a eventos (Kafka + RabbitMQ), service mesh, ADRs/RFCs e documentação explícita de system design. *Customer Intelligence* passa a ser o **domínio de negócio** usado para demonstrar essa arquitetura. Ver **[Arquitetura Enterprise (v2)](#arquitetura-enterprise-v2)** e a tabela de status abaixo. Nada é anunciado como pronto antes de existir — cada capacidade tem status ✅ / 🚧 / 🗺️.
+[![ci](https://github.com/Yuri-Fernando/Argus/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuri-Fernando/Argus/actions/workflows/ci.yml)
+![tests](https://img.shields.io/badge/pytest-134%20passed%20%2F%201%20skipped-0a8a0a)
+![mdm](https://img.shields.io/badge/MDM%20false--merge-2.76%25-2a78d6)
+![pipeline](https://img.shields.io/badge/pipeline-10.835%20rec%2Fs-c8742a)
+![versão](https://img.shields.io/badge/vers%C3%A3o-v2.10.0-4a5563) ![license](https://img.shields.io/badge/license-MIT-4a5563)
 
 🇺🇸 Read in English: [README-en.md](README-en.md)
 
 ---
 
-## Sobre o Projeto
+## Status
 
-Empresas de médio e grande porte costumam manter dados de clientes espalhados por sistemas independentes — loja online, CRM, marketing, atendimento, pagamentos — cada um com sua própria definição de quem é o cliente. O resultado típico é cadastros duplicados, métricas inconsistentes entre times, ausência de um critério confiável para identificar churn ou clientes de alto valor, e agentes de IA respondendo perguntas sem uma base de dados confiável para se apoiar.
+🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, com 134 testes passando
+(`pytest`) e CI verde. Deploy em nuvem real (Azure, Databricks, Snowflake, Power BI) ainda não foi
+executado — por decisão deliberada de não gerar custo de nuvem sem aprovação explícita do usuário.
 
-O Argus resolve esse problema de ponta a ponta: unifica as fontes em um **Golden Record** governado, expõe métricas consistentes através de um semantic layer replicado em três implementações, e disponibiliza esse dado tanto para humanos (Power BI) quanto para agentes de IA (LangGraph, Agno, MCP), sempre com aprovação humana para qualquer ação de impacto sobre o cliente. Cada componente do projeto resolve um problema técnico específico e nomeado — a inclusão de uma ferramenta nunca é decidida apenas por ela constar em uma lista de tecnologias desejadas.
+Plataforma full-stack de Dados & IA para Customer Intelligence corporativo, cobrindo de ponta a ponta
+as competências técnicas mais recorrentes em vagas de Engenharia de Dados, Governança/MDM, MLOps e
+Engenharia de IA (LLMs, agentes, RAG, MCP). O projeto é inspirado em requisitos reais de mercado, mas
+não representa nenhuma empresa específica — é uma plataforma simulada, construída como peça de
+portfólio.
+
+A partir da **v2 (arquitetura enterprise)**, o Argus também é usado como **referência de arquitetura
+de software e system design corporativo**: DDD com bounded contexts, microsserviços poliglotas
+(Java/Spring + Python/FastAPI), arquitetura orientada a eventos (Kafka + RabbitMQ), service mesh,
+ADRs/RFCs e documentação explícita de system design. Nada é anunciado como pronto antes de existir —
+cada capacidade tem status ✅ / 🚧 / 🗺️ (ver tabela em [Arquitetura Enterprise](#arquitetura-enterprise-v2)).
+
+---
+
+## Descrição / Contexto
+
+Empresas de médio e grande porte costumam manter dados de clientes espalhados por sistemas
+independentes — loja online, CRM, marketing, atendimento, pagamentos — cada um com sua própria
+definição de quem é o cliente. O resultado típico é cadastros duplicados, métricas inconsistentes
+entre times, ausência de um critério confiável para identificar churn ou clientes de alto valor, e
+agentes de IA respondendo perguntas sem uma base de dados confiável para se apoiar.
+
+O Argus resolve esse problema de ponta a ponta: unifica as fontes em um **Golden Record** governado,
+expõe métricas consistentes através de um semantic layer replicado em três implementações, e
+disponibiliza esse dado tanto para humanos (Power BI) quanto para agentes de IA (LangGraph, Agno,
+MCP), sempre com aprovação humana para qualquer ação de impacto sobre o cliente. Cada componente do
+projeto resolve um problema técnico específico e nomeado — a inclusão de uma ferramenta nunca é
+decidida apenas por ela constar em uma lista de tecnologias desejadas.
 
 ### Por que Argus
 
-Na mitologia grega, Argos Panoptes — "o que tudo vê" — era um gigante com cem olhos, designado por Hera para vigiar Io. Sua característica definidora era nunca dormir por completo: enquanto parte dos olhos descansava, os demais permaneciam abertos, garantindo vigilância contínua sem um único ponto cego.
+Na mitologia grega, Argos Panoptes — "o que tudo vê" — era um gigante com cem olhos, designado por
+Hera para vigiar Io. Sua característica definidora era nunca dormir por completo: enquanto parte dos
+olhos descansava, os demais permaneciam abertos, garantindo vigilância contínua sem um único ponto
+cego.
 
-O nome reflete o princípio central da arquitetura: qualidade de dado, integridade de matching (MDM), drift de modelo, ações de agentes e conformidade fiscal são monitorados em paralelo, por processos automatizados e contínuos — não por verificação manual pontual. Ao final do mito, Hera transfere os cem olhos de Argos para a cauda do pavão; a vigilância, uma vez estabelecida, permanece visível na estrutura do sistema.
-
----
-
-## Objetivo
-
-- Consolidar cadastros de cliente fragmentados em um Golden Record único, através de Entity Resolution determinístico, probabilístico e por ML;
-- Garantir qualidade de dado mensurável e rastreável, com quarentena real de registros que violam regras de negócio;
-- Expor métricas governadas através de três implementações de semantic layer (dbt/MetricFlow, Databricks Unity Catalog Metric Views, Snowflake Semantic Views), com paridade testada entre elas;
-- Treinar, avaliar e explicar modelos de Machine Learning (churn, segmentação, próxima-melhor-ação) com rastreabilidade completa via MLflow;
-- Construir agentes de IA (LangGraph e Agno) que consultam esse dado governado através de MCP (Model Context Protocol), com aprovação humana obrigatória para decisões consequentes;
-- Implementar RAG em duas variantes — Snowflake Cortex Search na nuvem e uma stack local-first (Crawl4AI, Docling, ChromaDB/FAISS) — incluindo um pipeline real de VLM (Vision-Language Model);
-- Sustentar tudo isso com a disciplina de engenharia correspondente: IaC (Terraform e Kubernetes), CI/CD, observabilidade, governança e segurança de IA generativa.
+O nome reflete o princípio central da arquitetura: qualidade de dado, integridade de matching (MDM),
+drift de modelo, ações de agentes e conformidade fiscal são monitorados em paralelo, por processos
+automatizados e contínuos — não por verificação manual pontual. Ao final do mito, Hera transfere os
+cem olhos de Argos para a cauda do pavão; a vigilância, uma vez estabelecida, permanece visível na
+estrutura do sistema.
 
 ---
 
-## Arquitetura
+## 🧭 Origem do Projeto
+
+O Argus nasceu como especificação consolidada (v1.0.0, agosto/2026) a partir de três rodadas de
+conversas de design (preservadas verbatim em `rascunho.md`), e evoluiu desde então em duas frentes
+recorrentes:
+
+1. **Implementação real** sobre a especificação — cada sprint do `ROADMAP.md` só vira ✅ quando tem
+   código executado e métrica medida, nunca por "parece pronto".
+2. **Auditorias de portfólio periódicas** contra requisitos reais de vagas de mercado
+   (`tributario.txt`, `add2.txt`, `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt`) — cada
+   gap encontrado numa auditoria gera um sprint novo, nunca um sprint é inflado para "parecer" cobrir
+   mais do que cobre. As três rodadas mais recentes (outubro/2026) fecharam, nessa ordem: RAG avançado
+   (Hybrid Search + reranker + CRAG + prompt registry + eval gate de CI — Sprint 18), governança de MDM
+   (steward, review queue, merge/unmerge, remediação — Sprint 19) e engenharia de dados avançada
+   (contratos de dado, CDC, lineage, schema registry, feature store, benchmark — Sprint 20). Ver
+   `CHANGELOG.md` e `ROADMAP.md` para o detalhamento completo de cada rodada.
+
+---
+
+## 🎯 Objetivo
+
+- Consolidar cadastros de cliente fragmentados em um Golden Record único, através de Entity
+  Resolution determinístico, probabilístico e por ML;
+- Garantir qualidade de dado mensurável e rastreável, com quarentena real de registros que violam
+  regras de negócio e **contratos de dado declarativos** que tornam quebra de schema/SLA uma falha
+  visível, não silenciosa;
+- Expor métricas governadas através de três implementações de semantic layer (dbt/MetricFlow,
+  Databricks Unity Catalog Metric Views, Snowflake Semantic Views), com paridade testada entre elas;
+- Treinar, avaliar e explicar modelos de Machine Learning (churn, segmentação, próxima-melhor-ação)
+  com rastreabilidade completa via MLflow e um **feature store point-in-time correto**, sem leakage;
+- Construir agentes de IA (LangGraph e Agno) que consultam esse dado governado através de MCP (Model
+  Context Protocol), com aprovação humana obrigatória para decisões consequentes;
+- Implementar RAG de ponta: Hybrid Search (BM25 + dense) + reranker + Corrective RAG, com prompts
+  versionados e um **eval gate no CI** que falha o build se a qualidade de recuperação regredir — em
+  duas variantes de infraestrutura (Snowflake Cortex Search na nuvem e uma stack local-first);
+- Governar o próprio processo de MDM (data steward, fila de revisão, merge/unmerge reversível,
+  métricas de false-merge/false-split), não só o pipeline de matching;
+- Sustentar tudo isso com a disciplina de engenharia correspondente: IaC (Terraform e Kubernetes),
+  CI/CD, CDC, lineage, schema registry, observabilidade, governança e segurança de IA generativa.
+
+---
+
+## 🏗️ Arquitetura
 
 ```text
 Fontes de dados (Olist real + CRM/Marketing/Suporte/Web/Financeiro/Fiscal sintéticos + documentos)
    │
    ▼
-Ingestão (Azure Data Factory / Event Hubs)
+Ingestão (Azure Data Factory / Event Hubs) ──► CDC (snapshot-diff) ──► Lineage (OpenLineage-shaped)
    │
    ▼
 Azure Data Lake Storage Gen2  (landing → raw → bronze → silver → gold)
@@ -54,8 +118,9 @@ Azure Data Lake Storage Gen2  (landing → raw → bronze → silver → gold)
    ▼
 Azure Databricks Lakehouse  (Delta Lake · PySpark · Unity Catalog · MLflow)
    │
-   ├──► Data Quality (engine próprio, 10 tipos de regra + quarentena)
-   ├──► MDM / Entity Resolution → Golden Record
+   ├──► Data Quality (engine próprio, 10 tipos de regra + quarentena) + Data Contracts (schema/SLA)
+   ├──► Schema Registry (evolução sem crash) + Feature Store (SQLite, point-in-time)
+   ├──► MDM / Entity Resolution → Golden Record → Governança (steward · review queue · merge/unmerge)
    └──► Camada Gold (modelo dimensional)
               │
               ▼
@@ -71,8 +136,8 @@ Views)
    │                      │
    ▼                      ▼
 Power BI              Camada MCP / Agentic AI
-                       (Customer · Data Quality ·
-                        Recommendation · Monitoring ·
+                       (Hybrid Search + reranker + CRAG · Prompt Registry ·
+                        Customer · Data Quality · Recommendation · Monitoring ·
                         Knowledge Ingestion · Fiscal)
                               │
                               ▼
@@ -80,7 +145,25 @@ Power BI              Camada MCP / Agentic AI
                      para toda ação consequente
 ```
 
-Diagrama completo (Mermaid), detalhamento camada a camada e o racional de cada ferramenta: **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+Diagrama completo (Mermaid), detalhamento camada a camada e o racional de cada ferramenta:
+**[ARCHITECTURE.md](ARCHITECTURE.md)**.
+
+### Módulos novos (auditoria outubro/2026)
+
+| Módulo | Função | Teste |
+|---|---|---|
+| `rag/retrieval/hybrid_search.py` | BM25 + dense fundidos por Reciprocal Rank Fusion | `tests/rag/test_hybrid_search.py` (6) |
+| `rag/retrieval/reranker.py` | Cross-encoder real (`ms-marco-MiniLM-L-6-v2`) | `tests/rag/test_reranker.py` (5) |
+| `rag/retrieval/crag.py` | Corrective RAG — grafo LangGraph com retry/broaden | `tests/rag/test_crag.py` (5) |
+| `rag/evaluation/eval_gate.py` | Gate de qualidade de RAG no CI (`rag-eval-gate`) | `tests/rag/test_eval_gate.py` (5) |
+| `agents/prompt_registry/` | Prompt registry versionado, rollback não-destrutivo | `tests/agents/test_prompt_registry.py` (9) |
+| `mdm/governance/` | Steward, review queue, merge/unmerge, remediação, glossário | `tests/mdm/` (59) |
+| `data_quality/contracts/` | Contrato declarativo por dataset (schema + SLA + owner) | `tests/data_quality/test_contracts.py` |
+| `ingestion/cdc/capture.py` | CDC real por snapshot-diff (insert/update/delete) | `tests/ingestion/test_cdc.py` |
+| `lakehouse/lineage/emitter.py` | Lineage no formato do spec OpenLineage | `tests/lakehouse/test_lineage.py` |
+| `lakehouse/schema_registry/registry.py` | Schema evolution sem crashar o pipeline | `tests/lakehouse/test_schema_evolution.py` |
+| `ml/feature_store/store.py` | Feature store point-in-time correto (sem leakage) | `tests/ml/test_feature_store.py` |
+| `benchmarks/run_pipeline_benchmark.py` | Benchmark real de throughput do pipeline | `tests/benchmarks/test_pipeline_benchmark.py` |
 
 ### Databricks e Snowflake
 
@@ -98,21 +181,41 @@ Análise completa do trade-off: [`docs/decisions/ADR-002-lakehouse-vs-warehouse.
 
 ---
 
-## Funcionamento
+## ⚙️ Funcionamento
 
-1. **Ingestão** — dataset real (Olist, aproximadamente 100 mil pedidos) combinado a seis geradores sintéticos determinísticos (CRM, Marketing, Suporte, Web Events, Financeiro, Fiscal/Tributário), cada um injetando problemas de dado controlados e nomeados — duplicatas, e-mails ausentes, telefones malformados, inconsistências de NCM/CFOP/CST — para que o pipeline de DQ/MDM tenha algo real a resolver.
-2. **Bronze → Silver** — padronização, cast de tipos e deduplicação estrutural.
-3. **Data Quality** — engine próprio em pandas com dez tipos de regra fechados (`not_null`, `unique`, `valid_email`, `valid_phone`, `valid_date`, `referential_integrity`, `range_check`, `duplicate_rate`, `schema_check`, `freshness`), quarentena de linhas que violam regras críticas e relatório em JSON/Markdown.
-4. **MDM / Entity Resolution** — matching determinístico, fuzzy (Jaro-Winkler) e por ML, com sobrevivência de campo (survivorship) auditável e benchmark contra ground truth conhecido.
-5. **Gold / Semantic Layer** — modelo dimensional consumido por três implementações de semantic layer em paralelo, com teste automatizado de paridade de métrica entre elas.
-6. **Machine Learning** — features de RFM, engajamento e suporte alimentando um modelo de churn (comparação entre três algoritmos, campeão registrado no MLflow), segmentação por KMeans, próxima-melhor-ação via bandit epsilon-greedy, e explicabilidade real via SHAP.
-7. **Agentes e MCP** — seis agentes (orquestrador conversacional, qualidade de dado, recomendação, monitoramento, ingestão de conhecimento, causa-raiz fiscal) consultam o dado governado através de sete grupos de ferramentas MCP; toda ação consequente passa por uma fila de aprovação humana.
-8. **RAG** — duas implementações paralelas (Snowflake Cortex Search na nuvem; Crawl4AI, Docling e ChromaDB/FAISS localmente), incluindo um pipeline de VLM para documentos escaneados.
-9. **Observabilidade e governança** — OpenTelemetry, Prometheus/Grafana, Unity Catalog, guardrails de IA generativa e conformidade com a LGPD.
+1. **Ingestão** — dataset real (Olist, aproximadamente 100 mil pedidos) combinado a seis geradores
+   sintéticos determinísticos (CRM, Marketing, Suporte, Web Events, Financeiro, Fiscal/Tributário),
+   cada um injetando problemas de dado controlados e nomeados. O CDC (`ingestion/cdc/capture.py`)
+   captura inserts/updates/deletes por diff de snapshot, e cada execução emite eventos de lineage no
+   formato OpenLineage.
+2. **Bronze → Silver** — padronização, cast de tipos, deduplicação estrutural e validação contra
+   **contratos de dado declarativos** (`data_quality/contracts/`); drift de schema é tratado pelo
+   **schema registry** (versiona, loga, degrada) em vez de derrubar o pipeline.
+3. **Data Quality** — engine próprio em pandas com dez tipos de regra fechados, quarentena de linhas
+   que violam regras críticas e relatório em JSON/Markdown.
+4. **MDM / Entity Resolution** — matching determinístico, fuzzy (Jaro-Winkler) e por ML, com
+   sobrevivência de campo (survivorship) auditável e benchmark contra ground truth conhecido. A
+   camada de **governança** (`mdm/governance/`) adiciona steward, fila de revisão humana,
+   merge/unmerge reversível, métricas de false-merge/false-split e um glossário versionado.
+5. **Gold / Semantic Layer** — modelo dimensional consumido por três implementações de semantic layer
+   em paralelo, com teste automatizado de paridade de métrica entre elas; features materializadas num
+   **feature store** com lookup point-in-time correto.
+6. **Machine Learning** — features de RFM, engajamento e suporte alimentando um modelo de churn
+   (comparação entre três algoritmos, campeão registrado no MLflow), segmentação por KMeans,
+   próxima-melhor-ação via bandit epsilon-greedy, e explicabilidade real via SHAP.
+7. **Agentes e MCP** — seis agentes consultam o dado governado através de sete grupos de ferramentas
+   MCP; toda ação consequente passa por uma fila de aprovação humana; prompts vêm de um
+   **prompt registry** versionado, com rollback não-destrutivo.
+8. **RAG** — duas implementações paralelas (Snowflake Cortex Search na nuvem; Hybrid Search + reranker
+   + Corrective RAG localmente), incluindo um pipeline de VLM para documentos escaneados. Um
+   **eval gate** roda no CI e falha o build se qualquer métrica de qualidade de recuperação regredir.
+9. **Benchmark e observabilidade** — `benchmarks/run_pipeline_benchmark.py` mede throughput real do
+   pipeline Bronze→Silver→DQ; OpenTelemetry, Prometheus/Grafana, Unity Catalog, guardrails de IA
+   generativa e conformidade com a LGPD cobrem o restante da plataforma.
 
 ---
 
-## Inteligência e Modelagem
+## 🧠 Inteligência e Modelagem
 
 | Categoria | Implementação |
 |---|---|
@@ -120,40 +223,68 @@ Análise completa do trade-off: [`docs/decisions/ADR-002-lakehouse-vs-warehouse.
 | ML não supervisionado | Segmentação KMeans em cinco segmentos, com distribuição balanceada (6%–28,4%) |
 | ML por reforço | Bandit epsilon-greedy para próxima-melhor-ação, sujeito à mesma fila de aprovação humana das recomendações baseadas em regra |
 | Explicabilidade | SHAP aplicado ao modelo campeão já registrado, sem retreino apenas para fins de explicação |
-| Agentes de IA | Orquestrador conversacional (LangGraph — `StateGraph` com nós, roteamento condicional, checkpointer e `interrupt()`/`Command(resume=...)` nativos, não apenas um pipeline chamado "agente") e agente de ingestão de conhecimento (Agno, seleção autônoma de ferramenta por fonte) |
-| Human-in-the-loop (ADR-006) | Gate de aprovação humana nativo do LangGraph no orquestrador — pausa via `interrupt()`, decide a partir do estado real da fila (`agents/recommendation/approval_queue.py`), nunca do payload de resume — testado ponta a ponta via HTTP real (A2A: `input-required` → aprova/rejeita → resume), 6 testes (`agents/orchestrator/tests/test_human_in_the_loop.py`), incluindo tentativa de forjar aprovação |
+| Feature Store | SQLite append-only; `get_features(..., as_of=T)` resolve pelo maior `event_timestamp <= T` — garantia real contra leakage em join point-in-time, testada com um teste de leakage dedicado |
+| Agentes de IA | Orquestrador conversacional (LangGraph — `StateGraph`, roteamento condicional, checkpointer e `interrupt()`/`Command(resume=...)` nativos) e agente de ingestão de conhecimento (Agno, seleção autônoma de ferramenta por fonte) |
+| Human-in-the-loop (ADR-006) | Gate de aprovação humana nativo do LangGraph — pausa via `interrupt()`, decide a partir do estado real da fila, nunca do payload de resume — 6 testes, incluindo tentativa de forjar aprovação |
 | MCP (Model Context Protocol) | Servidor customizado com 12 ferramentas, sem lógica de negócio na camada de registro |
 | A2A (Agent2Agent) | Protocolo padronizado de comunicação entre agentes, com `AgentCard` de descoberta e endpoint JSON-RPC |
+| Prompt Registry | Versionado (YAML), `register()`/`get()`/`history()`/`rollback()` não-destrutivo — rollback move só o ponteiro, nunca deleta histórico |
 | LLM Gateway multi-provider | Roteador único (`complete(prompt, task_type)`) para Azure OpenAI, OpenAI, DeepSeek, Gemini e AWS Bedrock, com registro de custo e latência por tipo de tarefa |
-| SLM (Small Language Model) | Classificador local TF-IDF + Logistic Regression para causa-raiz de problemas de qualidade de dado, sem custo de LLM nem round-trip de rede — 75–80% de acurácia held-out |
-| VLM (Vision-Language Model) | Pipeline real (Docling + IBM Granite-Docling-258M) para documentos escaneados — detalhes e resultado do teste na seção abaixo |
-| RAG | Duas implementações completas: Snowflake Cortex Search e Crawl4AI + Docling + ChromaDB/FAISS |
+| SLM (Small Language Model) | Classificador local TF-IDF + Logistic Regression para causa-raiz de problemas de qualidade de dado — 75–80% de acurácia held-out |
+| VLM (Vision-Language Model) | Pipeline real (Docling + IBM Granite-Docling-258M) para documentos escaneados — detalhes e resultado do teste em "Desenvolvimento Experimental" |
+| RAG | **Hybrid Search** (BM25 + dense via Reciprocal Rank Fusion) → **cross-encoder reranker** → **Corrective RAG** (LangGraph, grade/rewrite/broaden) + Snowflake Cortex Search na nuvem |
+| MDM Governance | Steward, review queue persistente, merge/unmerge reversível com snapshot before/after, false-merge-rate 2,76% / false-split-rate 0,00% medidos contra ground truth real |
 
 ---
 
-## Extensão Fiscal e Pipeline VLM
+## 🧪 Desenvolvimento Experimental
 
-Um módulo dedicado simula itens de nota fiscal sob o modelo de tributação proposto pela Reforma Tributária brasileira (IBS, CBS e Imposto Seletivo), com discrepâncias controladas — código NCM inválido, combinação CST/CFOP inconsistente, alíquota fora da faixa esperada — e um agente próprio de diagnóstico de causa-raiz. O módulo também fornece o caso de uso para o pipeline de VLM da plataforma: documentos fiscais escaneados, gerados sinteticamente, processados de ponta a ponta por um modelo de visão-linguagem local.
+Achados reais, não plantados — cada um mudou código ou documentação, não só o resultado esperado:
 
-O pipeline VLM (Docling com o modelo IBM Granite-Docling-258M) executa integralmente sem erros e carrega um modelo real, sem exigir credencial paga. No teste realizado, a extração apresentou baixa qualidade, com repetição de trechos de texto. O pipeline de OCR tradicional do mesmo framework, por comparação, extraiu o mesmo documento com alta precisão. O resultado é consistente com uma limitação conhecida de modelos VLM de propósito geral e pequena escala em tarefas de extração de texto plano e estruturado. Avaliação técnica completa em [`docs/decisions/ADR-015-fiscal-tax-reform-extension.md`](docs/decisions/ADR-015-fiscal-tax-reform-extension.md).
+1. **Hybrid Search sozinho regride vs. dense-only.** Medido no corpus de 24 chunks do projeto:
+   hybrid puro tem hit_rate@3 = 0,9333 contra 1,0 do dense-only; o reranking seguinte recupera para
+   1,0. Documentado em `hybrid_rerank_eval_results.json`, não escondido. Causa parcial identificada:
+   `BM25Index` não tem filtro de metadado — ver ADR-026.
+2. **CRAG corrige 12/12 (100%) perguntas mal-roteadas** quando um filtro de metadado deliberadamente
+   errado é injetado — com a ressalva honesta de que parte dessa robustez vem da limitação do BM25,
+   não só do loop de correção (ADR-026).
+3. **Bug de teste (não de produção) na métrica de false-split.** Um rascunho do teste
+   `test_false_merge_and_false_split_are_independent_axes` afirmava `false_split_rate == 1.0`; o valor
+   correto medido pela própria função é `0.5` — o teste estava errado, corrigido após a primeira rodada
+   falhar.
+4. **`glossary.yaml` com referências cruzadas quebradas** — três termos (`source_record`,
+   `crm_customer_id`, `review_queue`) eram citados em `related:` sem existir; capturado por
+   `test_every_related_term_reference_resolves`, corrigido adicionando o termo faltante e removendo as
+   referências inválidas.
+5. **Pipeline VLM (Docling + Granite-Docling-258M) roda sem erro, mas com baixa qualidade de
+   extração** (repetição de trechos de texto) em documentos fiscais escaneados sintéticos — o OCR
+   tradicional do mesmo framework extrai o mesmo documento com alta precisão. Consistente com limitação
+   conhecida de VLMs de propósito geral e pequena escala em extração de texto estruturado — avaliação
+   completa em [ADR-015](docs/decisions/ADR-015-fiscal-tax-reform-extension.md).
+6. **Faker `pt_BR` colide e-mails em escala** — matching só por e-mail exato gerou 0 de 505 matches
+   reais contra 495/511 (97%) via telefone/document_hash; `deterministic.py` foi ajustado para nunca
+   fundir automaticamente matches só-por-email.
+7. **Connected-components ingênuo super-agrupa** — 865 componentes multi-cliente, 368 puramente por
+   coincidência de e-mail do Faker, 0% taxa real de duplicata (`graph/queries/duplicate_clusters.md`).
 
 ---
 
-## Tecnologias
+## 🛠️ Tecnologias
 
 | Categoria | Stack |
 |---|---|
 | Linguagem | Python 3.10+ |
 | Ingestão / Lake | Azure Data Factory, Azure Data Lake Storage Gen2, Azure Databricks, Delta Lake, PySpark, Unity Catalog |
+| Governança de dados (novo) | Data contracts (YAML + validador próprio), CDC por snapshot-diff, lineage no formato OpenLineage, schema registry com evolução sem crash |
 | Data Quality | Engine próprio (pandas); Great Expectations (GX Core) documentado como alternativa |
-| MDM | Jellyfish (Jaro-Winkler), scikit-learn, NetworkX |
+| MDM | Jellyfish (Jaro-Winkler), scikit-learn, NetworkX, SQLite (governança: steward/review queue/merge-unmerge) |
 | Warehouse / Semantic Layer | Snowflake, dbt / MetricFlow, Unity Catalog Metric Views |
 | BI | Power BI, Power BI MCP |
-| ML / MLOps | scikit-learn, XGBoost, SHAP, MLflow |
-| GenAI / Agentes | LangGraph, Agno, Azure OpenAI, OpenAI, Gemini, DeepSeek, AWS Bedrock, MCP, A2A |
-| RAG local | Crawl4AI, Docling (texto e VLM), ChromaDB, FAISS |
+| ML / MLOps | scikit-learn, XGBoost, SHAP, MLflow, feature store próprio (SQLite, point-in-time) |
+| RAG / Retrieval | `rank-bm25` (Hybrid Search), `sentence-transformers` (cross-encoder reranker), LangGraph (Corrective RAG), ChromaDB, FAISS |
+| GenAI / Agentes | LangGraph, Agno, Azure OpenAI, OpenAI, Gemini, DeepSeek, AWS Bedrock, MCP, A2A, prompt registry próprio |
 | API | FastAPI, GraphQL |
-| Infraestrutura | Terraform (Azure/Databricks/Snowflake), Kubernetes, Docker, GitHub Actions |
+| Infraestrutura | Terraform (Azure/Databricks/Snowflake), Kubernetes, Docker, GitHub Actions (CI com eval gate de RAG) |
 | Observabilidade | OpenTelemetry, Prometheus, Grafana |
 | Governança | Unity Catalog, Microsoft Purview, LGPD |
 
@@ -161,41 +292,51 @@ Racional de cada escolha de ferramenta: [ARCHITECTURE.md §3](ARCHITECTURE.md#3-
 
 ---
 
-## Resultados
+## 📊 Resultados
 
-Métricas medidas em execução local contra os dados sintéticos e o dataset Olist:
+Métricas medidas em execução local contra os dados sintéticos e o dataset Olist, mais as três rodadas
+de auditoria de outubro/2026 (Hybrid Search/CRAG, governança de MDM, engenharia de dados):
 
 | Métrica | Valor |
 |---|---|
+| **Suíte de testes completa (`pytest`)** | **134 passed, 1 skipped** (skip pré-existente: `test_gold_snowflake_parity.py`, exige credenciais Databricks/Snowflake reais) |
 | Qualidade de dado — score geral da plataforma | 99,83% |
 | Qualidade de dado — domínio fiscal isolado | 99,64%, com 10/10 discrepâncias injetadas corretamente quarentenadas |
-| MDM / Entity Resolution | Recall 1,0000 · Precision 0,9687 · F1 0,9841 contra benchmark com ground truth conhecido |
+| MDM / Entity Resolution (pareamento) | Recall 1,0000 · Precision 0,9687 · F1 0,9841 contra benchmark com ground truth conhecido |
+| **MDM Governance — false merge rate** | **2,76%** (14 de 507 clusters multi-membro preditos contaminados, medido contra `clusters.parquet` real) |
+| **MDM Governance — false split rate** | **0,00%** (0 de 495 entidades reais multi-registro espalhadas) |
 | Churn (ML) | ROC-AUC 0,882 (Logistic Regression, campeão entre três modelos comparados) |
-| Segmentação | 5 segmentos, sem colapso |
+| Segmentação | 5 segmentos, sem colapso (6%–28,4%) |
 | Classificador de causa-raiz (DQ) | 75% acurácia held-out, F1 macro 0,739 |
 | Classificador de discrepância fiscal | 80% acurácia held-out, F1 macro 0,822 |
+| **RAG — hit_rate@3** | dense-only 1,0 · hybrid (BM25+dense) 0,9333 · hybrid+rerank 1,0 (24 chunks, corpus do projeto) |
+| **RAG — CRAG correction_rate** | 12/12 (100%) perguntas mal-roteadas recuperadas até a tentativa final |
+| **Benchmark de pipeline** | 8,537 s · 92.500 linhas · **10.835,6 registros/s** · 1,13% taxa de falha (1.045/92.500 em quarentena) |
+| Custo estimado do run acima | US$ 0,000267 (extrapolação documentada do preço público Azure Databricks Jobs Compute, $0,15/DBU-hora — não é fatura real) |
 | Terraform | 20/20 módulos validados (`terraform validate`) nos ambientes dev/staging/prod |
+
+Fontes: `CHANGELOG.md` (2.8.0–2.10.0), `benchmarks/pipeline.md`, `mdm/governance/metrics.py` contra
+`data/mdm/clusters.parquet`, `hybrid_rerank_eval_results.json`, `BUILD_LOG.md`.
 
 ---
 
-## Aplicações
+## 🚀 Aplicações
 
 O projeto cobre, na prática, os requisitos técnicos mais recorrentes em vagas de:
 
-- Engenharia de Dados — ETL/ELT, Lakehouse, Data Warehouse, modelagem dimensional;
-- Governança de Dados / MDM — Golden Record, lineage, RBAC, LGPD;
-- Data Science / MLOps — feature engineering, MLflow, SHAP, ciclo de vida de modelo;
-- Engenharia de IA / GenAI — LLMs multi-provider, agentes autônomos, RAG, MCP, A2A, VLM, human-in-the-loop;
+- Engenharia de Dados — ETL/ELT, Lakehouse, Data Warehouse, modelagem dimensional, data contracts, CDC, lineage;
+- Governança de Dados / MDM — Golden Record, stewardship, review queue, merge/unmerge, lineage, RBAC, LGPD;
+- Data Science / MLOps — feature engineering, feature store, MLflow, SHAP, ciclo de vida de modelo;
+- Engenharia de IA / GenAI — LLMs multi-provider, agentes autônomos, RAG avançado (hybrid search, reranking, CRAG), MCP, A2A, VLM, human-in-the-loop, eval gate de CI;
 - Contextos regulados — a extensão fiscal demonstra a mesma disciplina de rastreabilidade e governança avaliada em vagas de dados fiscais e contábeis.
 
 ---
 
 ## Arquitetura Enterprise (v2)
 
-Camada adicionada como **evolução aditiva** — o pipeline de dados
-Azure/Databricks/Snowflake existente permanece intacto (ADR-016). O objetivo
-é demonstrar arquitetura de software distribuída usando o domínio de negócio
-já modelado.
+Camada adicionada como **evolução aditiva** — o pipeline de dados Azure/Databricks/Snowflake existente
+permanece intacto (ADR-016). O objetivo é demonstrar arquitetura de software distribuída usando o
+domínio de negócio já modelado.
 
 ### Princípios
 
@@ -220,51 +361,127 @@ já modelado.
 | **gRPC** (Protocol Buffers) — porta interna quente (ADR-021) | ✅ Implementado | `services/inference-service/proto/inference.proto` + `grpc_server.py`; teste garante REST e gRPC dão o mesmo score |
 | **Transactional Outbox** (ADR-022) | ✅ Implementado | `infrastructure/outbox.py` (SQLite) + `relay()` idempotente; teste de recuperação pós-crash |
 | Event-Driven Architecture | ✅ Implementado | `platform/messaging/` — `InMemoryBus` + demo + testes; `KafkaBus`/`RabbitBus` com `consume_batch` |
-| **Kafka/RabbitMQ com broker real** | ✅ testado | `make up-enterprise` (Redpanda + RabbitMQ + Postgres via Docker) → `make test-integration` verde: roundtrip Kafka, roundtrip RabbitMQ e fluxo predição→outbox→relay→Kafka. Também no job `integration` do CI. |
+| **Kafka/RabbitMQ com broker real** | ✅ testado | `make up-enterprise` (Redpanda + RabbitMQ + Postgres via Docker) → `make test-integration` verde. Também no job `integration` do CI. |
 | **Read models CQRS** (ADR-022, RFC-002) | ✅ Implementado | `platform/read_models/` — `ChurnReadModel` + teste de equivalência replay ↔ incremental |
-| Schema Registry (JSON Schema por tópico) | ✅ Implementado | `platform/messaging/schemas/` + `ValidatingBus` |
+| Schema Registry de mensageria (JSON Schema por tópico) | ✅ Implementado | `platform/messaging/schemas/` + `ValidatingBus` |
 | **Data Mesh — Data Product contracts** (RFC-001) | ✅ Implementado | `data-platform/data-products/*/contract.yaml` (4 domínios) + `validate.py` + testes |
+| **Data contracts de Lakehouse** (Sprint 20) | ✅ Implementado | `data_quality/contracts/` — por dataset Silver, `validate_or_raise()` |
+| **CDC real** (Sprint 20) | ✅ Implementado | `ingestion/cdc/capture.py` — snapshot-diff, changelog append-only |
+| **Lineage (OpenLineage-shaped)** (Sprint 20) | ✅ Implementado | `lakehouse/lineage/emitter.py` — SQLite + JSONL |
+| **Schema Registry de Lakehouse** (Sprint 20) | ✅ Implementado | `lakehouse/schema_registry/registry.py` |
+| **Feature Store point-in-time** (Sprint 20) | ✅ Implementado | `ml/feature_store/store.py` — teste de leakage dedicado |
+| **MDM Governance** (Sprint 19) | ✅ Implementado | `mdm/governance/` — 59 testes, false-merge-rate 2,76% |
+| **Hybrid Search + reranker + CRAG + prompt registry + eval gate** (Sprint 18) | ✅ Implementado | `rag/retrieval/`, `agents/prompt_registry/`, `rag/evaluation/eval_gate.py` — 26 testes, ADR-026 |
 | BDD (Gherkin PT-BR) | ✅ Implementado | `tests/bdd/` — behave, 2 cenários |
-| System Design docs (requisitos, capacidade, escala, HA, consistência, cache, DR, trade-offs) | ✅ Implementado | `docs/system-design/00..14` |
-| ADRs de arquitetura enterprise | ✅ Implementado | `docs/decisions/ADR-016..025` (total: 25 ADRs) |
+| System Design docs | ✅ Implementado | `docs/system-design/00..14` |
+| ADRs de arquitetura | ✅ Implementado | `docs/decisions/` — 26 ADRs no total |
 | RFCs (Data Mesh, ML Platform) | ✅ Implementado | `docs/rfc/` |
 | C4 model (context / container / component) | ✅ Implementado | `docs/c4/` (Mermaid) |
-| Standards (código, API, observabilidade) | ✅ Implementado | `docs/standards/` |
 | Robustness gate de MLOps (integra ThemisAI) | ✅ Implementado | `ml-platform/adversarial-evaluation/` (5 testes) |
-| **Fine-Tuning LoRA / QLoRA** | ✅ Implementado (rodado de verdade) | `ml/fine_tuning/` — LoRA e QLoRA sobre `Qwen2.5-0.5B-Instruct` (RTX 3060 Ti): 0,22% dos parâmetros treináveis, loss 3,5→1,7 (LoRA, 13s) e 3,6→1,8 (QLoRA 4-bit, 24s). Adapter salvo e recarregável (`PeftModel`). ADR-025, `notebooks/lora_qlora_finetuning.ipynb`, 2 testes (`RUN_FINETUNE=1`) |
-| **Otimização de inferência (merge + quantização INT8)** | ✅ Implementado (medido de verdade) | `ml/fine_tuning/inference_optimize.py` — funde o adapter LoRA (`merge_and_unload`, +60% tok/s vs. adapter separado) e quantiza dinamicamente para INT8 (-45% de memória, deploy sem GPU). 3 testes (`RUN_FINETUNE=1`) |
-| **CI da camada v2** | ✅ Implementado | `.github/workflows/enterprise-v2.yml` — job `unit` (pytest+behave+node) + job `integration` (brokers reais) |
+| **Fine-Tuning LoRA / QLoRA** | ✅ Implementado (rodado de verdade) | `ml/fine_tuning/` — LoRA e QLoRA sobre `Qwen2.5-0.5B-Instruct` (RTX 3060 Ti): loss 3,5→1,7 (LoRA) e 3,6→1,8 (QLoRA). ADR-025 |
+| **Otimização de inferência (merge + quantização INT8)** | ✅ Implementado (medido de verdade) | `ml/fine_tuning/inference_optimize.py` — +60% tok/s (merge), -45% memória (INT8) |
+| **CI da camada v2** | ✅ Implementado | `.github/workflows/enterprise-v2.yml` — jobs `unit` + `integration` |
 | Terraform AWS (VPC · EKS · MSK · observability) | 🗺️ Referência | `terraform/modules/aws/` — `terraform fmt` passa; `apply` não executado |
-| Java / Spring Boot (`customer-service`) | ✅ Compila e testa | `services/customer-service/` — `mvn verify` com JDK 17: **5 testes JUnit** (`CustomerAggregateTest`) verdes. Maven wrapper (`./mvnw`) incluído; job `java-customer-service` no CI. |
+| Java / Spring Boot (`customer-service`) | ✅ Compila e testa | `mvn verify` com JDK 17: 5 testes JUnit verdes |
 | Service Mesh (Istio — mTLS, canary) | 🗺️ Referência | `platform/service-mesh/istio/` — manifests válidos, requer cluster |
-| Angular (`web-shell`) | ✅ Builda | `apps/web-shell/` — workspace Angular 18 real; `ng build` production gera o shell + 1 lazy chunk por área (customer/analytics/ai-ops/governance). Job `web-shell` no CI. Module Federation (`webpack.config.js`) = próximo passo. |
+| Angular (`web-shell`) | ✅ Builda | `ng build` production gera o shell + 1 lazy chunk por área |
 | Argo CD / GitOps | 🗺️ Planejado | ADR-024 |
 
-### Evolução de versões
+---
 
-`v1.x` Plataforma de Dados & IA (Lakehouse, MDM, ML, RAG, agentes, governança) →
-`v2.0` DDD + `inference-service` (REST) + messaging + system design + ADRs 16–24 →
-`v2.1` gRPC + transactional outbox + read models CQRS + Data Product contracts + CI da camada v2 →
-`v2.1` (planejado) Kafka/RabbitMQ com broker + `customer-service` compilando →
-`v2.2` (planejado) EKS + Istio + Argo CD.
+## 🔭 Visão de Longo Prazo
+
+```text
+v1.x  Plataforma de Dados & IA (Lakehouse, MDM, ML, RAG, agentes, governança)
+  ↓
+v2.0  DDD + inference-service (REST) + messaging + system design + ADRs 16–24
+  ↓
+v2.1  gRPC + transactional outbox + read models CQRS + Data Product contracts + CI da camada v2
+  ↓
+v2.1  Kafka/RabbitMQ com broker real + customer-service (Java) compilando e testando
+  ↓
+v2.8  RAG avançado: Hybrid Search + reranker + CRAG + prompt registry + eval gate de CI (ADR-026)
+  ↓
+v2.9  MDM Governance: steward, review queue, merge/unmerge, remediação, false-merge/split
+  ↓
+v2.10 Engenharia de dados: data contracts, CDC, lineage, schema registry, feature store, benchmark
+  ↓
+v2.2  (planejado) EKS + Istio + Argo CD · trilha cloud real · Google ADK adapter
+```
 
 ---
 
-## Roadmap
+## 🗺️ Roadmap
 
-Construído em 16 sprints ao longo de 8 fases (Fundação → Engenharia de Dados → MDM → Warehouse/BI → ML → GenAI/RAG → Agentic/MCP → Hardening Enterprise), com épicos, stories e critérios de aceite. Detalhamento completo: **[ROADMAP.md](ROADMAP.md)**.
+Construído em 20 sprints ao longo de 8 fases + 3 rodadas de auditoria de portfólio, com épicos,
+stories e critérios de aceite. Detalhamento completo: **[ROADMAP.md](ROADMAP.md)**.
 
-### Próximos passos
+- **F0 — Fundação & Ingestão** 🟡 Parcial — pipeline local roda via `make seed`/`make test`; o
+  `docker-compose up` completo do Sprint 0 e o download interativo do Olist real (Sprint 1) dependem
+  de ação manual do usuário (login Kaggle).
+- **F1 — Lakehouse (Bronze/Silver) & Data Quality** ✅ Concluída — 92.500 linhas processadas, score DQ
+  geral 99,83%.
+- **F2 — MDM & Golden Record** ✅ Concluída — Recall 1,0000/Precision 0,9687/F1 0,9841 no matching.
+- **F3 — Warehouse / Semantic Layer / BI** ✅ Concluída — paridade de métrica confirmada entre
+  dbt/Unity Catalog/Snowflake Semantic Views.
+- **F4 — ML / MLOps** ✅ Concluída — ROC-AUC 0,882, 5 segmentos balanceados, SHAP real.
+- **F5 — GenAI / RAG / Agentic / MCP** ✅ Concluída — 6 agentes, A2A, MCP, RAG local + Cortex.
+- **F6 — Hardening Enterprise (v2)** ✅ Concluída — DDD, gRPC, outbox, CQRS, Data Mesh, broker real,
+  serviço Java compilando.
+- **F7 — Gaps de auditoria de portfólio (outubro/2026)** ✅ Concluída — Hybrid Search/reranker/CRAG/
+  prompt registry/eval gate (Sprint 18), governança de MDM (Sprint 19), data contracts/CDC/lineage/
+  schema registry/feature store/benchmark (Sprint 20). 134 passed/1 skipped.
 
-- `terraform apply` contra contas reais de Azure/Databricks/Snowflake — hoje apenas `validate`/`plan` são executados, por decisão deliberada de não gerar custo de nuvem sem aprovação explícita;
-- Configuração de chaves de LLM reais (Azure OpenAI, OpenAI, Gemini, DeepSeek) para que os agentes produzam raciocínio de LLM real;
-- Download do dataset Olist real via `make download-olist` (requer login Kaggle interativo; a plataforma já degrada corretamente sem ele);
-- Conexão de Power BI e Databricks Genie reais — os artefatos (semantic model, DAX, DDL) já estão prontos;
+Próximas fases fora desta rodada (ver "Próximos Passos"): `terraform apply` real, trilha cloud real,
+Google ADK adapter, Argo CD/EKS ao vivo, incremental dbt/SCD2 no Gold.
+
+---
+
+## 🕓 Histórico e Mudanças
+
+| Versão | Data | O que mudou |
+|---|---|---|
+| [2.10.0](CHANGELOG.md) | 2026-10-06 | Data contracts, CDC, lineage (OpenLineage-shaped), schema registry, feature store, benchmark real (10.835,6 rec/s). 134 passed/1 skipped. |
+| [2.9.0](CHANGELOG.md) | 2026-10-06 | MDM Governance: steward, review queue, merge/unmerge, remediação, false-merge-rate 2,76%. 98 passed/1 skipped. |
+| [2.8.0](CHANGELOG.md) | 2026-10-06 | Hybrid Search + reranker + CRAG + prompt registry + eval gate no CI (ADR-026). |
+| [2.7.0](CHANGELOG.md) | 2026-09-23 | Human-in-the-loop nativo do LangGraph no orquestrador (ADR-006). |
+| [2.6.1](CHANGELOG.md) | 2026-09-11 | Otimização de inferência do modelo fine-tunado (merge + quantização INT8). |
+| [2.6.0](CHANGELOG.md) | 2026-09-11 | LoRA / QLoRA fine-tuning sobre Qwen2.5-0.5B-Instruct. |
+| [2.4.0](CHANGELOG.md) | 2026-09-10 | Enterprise v2.1: gRPC, outbox, read models CQRS, Data Mesh contracts, CI da camada v2. |
+| [2.3.0](CHANGELOG.md) | 2026-09-10 | Enterprise architecture layer (v2): DDD, inference-service, messaging, system design, 24 ADRs. |
+| [2.2.0](CHANGELOG.md) | 2026-08-21 | Kubernetes, A2A protocol, AWS Bedrock provider, Arquitetura Hexagonal (ADR-014). |
+| [2.1.0](CHANGELOG.md) | 2026-08-21 | Semantic Layer (dbt + Snowflake local + Power BI), RAG completo, API, validação Terraform. |
+| [2.0.0](CHANGELOG.md) | 2026-08-14 | Primeira implementação real: Lakehouse, Data Quality, MDM, Grafo, ML — métricas reais de ponta a ponta. |
+| [1.1.0](CHANGELOG.md) | 2026-08-10 | Integração dos requisitos do `add2.txt` (RAG local-first, LLM Gateway, memória de agente). |
+| [1.0.0](CHANGELOG.md) | 2026-08-10 | Especificação flagship consolidada (ARCHITECTURE.md, ROADMAP.md, DATA_MODEL.md, ADRs). |
+
+Histórico completo e numeração semântica: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 🔮 Próximos Passos
+
+**Dependem de ação do usuário (não bloqueiam o restante do trabalho):**
+- `terraform apply` contra contas reais de Azure/Databricks/Snowflake — hoje apenas `validate`/`plan`
+  são executados, por decisão deliberada de não gerar custo de nuvem sem aprovação explícita;
+- Configuração de chaves de LLM reais (Azure OpenAI, OpenAI, Gemini, DeepSeek) para que os agentes
+  produzam raciocínio de LLM real;
+- Download do dataset Olist real via `make download-olist` (requer login Kaggle interativo; a
+  plataforma já degrada corretamente sem ele);
+- Conexão de Power BI e Databricks Genie reais — os artefatos (semantic model, DAX, DDL) já estão
+  prontos;
 - Publicação de uma demo hospedada e um vídeo curto de walkthrough.
 
+**Próximos técnicos (o que eu faria numa v3):**
+- "Trilha cloud real" e adapter do Google ADK — deliberadamente fora de escopo do Sprint 18;
+- Incremental dbt / SCD2 no Gold — deliberadamente fora de escopo do Sprint 20, para priorizar
+  profundidade nos 5 itens reais de engenharia de dados sobre cobertura superficial de 8;
+- Wire real de um backend OpenLineage HTTP (hoje `lakehouse/lineage/emitter.py` persiste local);
+- Argo CD / GitOps ao vivo contra um cluster EKS real.
+
 ---
 
-## Como rodar localmente
+## ▶️ Como rodar localmente
 
 ```bash
 git clone https://github.com/Yuri-Fernando/Argus.git
@@ -272,42 +489,50 @@ cd Argus
 cp .env.example .env
 make up        # docker-compose: MinIO, Postgres, MLflow, GX
 make seed      # gera os datasets sintéticos e tenta baixar o Olist
-make test      # testes de unidade e dados
+make test      # testes de unidade e dados — 134 passed, 1 skipped
+python -m benchmarks.run_pipeline_benchmark   # benchmark real do pipeline
 ```
 
-Os componentes de nuvem (Azure, Databricks, Snowflake, Power BI, Cortex) são opcionais, configuráveis via `terraform/environments/dev`, e não são necessários para explorar o pipeline local. Guia completo: [docs/deployment.md](docs/deployment.md).
+Os componentes de nuvem (Azure, Databricks, Snowflake, Power BI, Cortex) são opcionais, configuráveis
+via `terraform/environments/dev`, e não são necessários para explorar o pipeline local. Guia completo:
+[docs/deployment.md](docs/deployment.md).
 
 ---
 
-## Estrutura do repositório
+## 📁 Estrutura do repositório
 
 ```text
 agents/            6 agentes (orquestrador, qualidade, recomendação, monitoramento,
-                    ingestão de conhecimento, causa-raiz fiscal) + MCP/A2A + LLM Gateway
+                    ingestão de conhecimento, causa-raiz fiscal) + MCP/A2A + LLM Gateway +
+                    prompt_registry/ (versionado, rollback não-destrutivo)
 api/                FastAPI + GraphQL
 apps/              [v2] Angular web-shell + microfrontends (skeleton)
+benchmarks/         run_pipeline_benchmark.py + pipeline.md (10.835,6 rec/s, medido)
 data/               Geradores sintéticos + documentos (RAG)
 data-platform/     [v2] data-products/ — contratos de Data Product (Data Mesh, RFC-001)
-data_quality/       Engine de regras + quarentena
+data_quality/       Engine de regras + quarentena + contracts/ (schema/SLA por dataset, novo)
 dashboard/          Dashboard Streamlit
 dbt/                Semantic layer (dbt/MetricFlow)
-docs/decisions/     ADRs — Architecture Decision Records
+docs/decisions/     ADRs — 26 Architecture Decision Records
 governance/         LGPD, segurança de IA, políticas
+ingestion/          Ingestão + cdc/ (snapshot-diff, novo)
 k8s/                Manifests Kubernetes
-lakehouse/          Pipeline Bronze → Silver
+lakehouse/          Pipeline Bronze → Silver + lineage/ (OpenLineage-shaped) + schema_registry/ (novo)
 mcp/                Servidor MCP + ferramentas
-mdm/                Entity Resolution + Golden Record
-ml/                 Features, churn, segmentação, reforço, explicabilidade, fine_tuning (LoRA/QLoRA)
+mdm/                Entity Resolution + Golden Record + governance/ (steward/review queue/merge, novo)
+ml/                 Features, churn, segmentação, reforço, explicabilidade, fine_tuning (LoRA/QLoRA) +
+                    feature_store/ (point-in-time, novo)
 ml-platform/       [v2] adversarial-evaluation — robustness gate de MLOps (ThemisAI)
 notebooks/          9 notebooks executáveis, um por camada
 platform/          [v2] messaging (Kafka/RabbitMQ + schemas) + read_models (CQRS) + service-mesh (Istio)
 powerbi/            Semantic model, DAX, dashboard
-rag/                RAG cloud (Cortex) + local-first (Crawl4AI/Docling/Chroma/FAISS)
+rag/                RAG cloud (Cortex) + local-first: retrieval/ (hybrid_search/reranker/crag, novo),
+                    evaluation/ (eval_gate.py, novo)
 services/          [v2] Serviços de domínio DDD: inference-service (Python, ✅) +
-                    customer-service (Java/Spring, skeleton)
+                    customer-service (Java/Spring, ✅ compila e testa)
 snowflake/          DDL, semantic views, local runner (DuckDB)
 terraform/          IaC — Azure/Databricks/Snowflake (v1) + AWS modules EKS/MSK (v2, referência)
-tests/              Pirâmide de testes (unit/integration/data/ml/ai) + bdd/ (behave)
+tests/              Pirâmide de testes (unit/integration/data/ml/ai) + bdd/ (behave) — 134 passed/1 skipped
 docs/system-design/ [v2] 15 docs de system design
 docs/c4/           [v2] C4 model (Mermaid)
 docs/rfc/          [v2] RFC-001 Data Mesh, RFC-002 ML Platform
@@ -318,29 +543,73 @@ docs/standards/    [v2] padrões de código / API / observabilidade
 
 ---
 
-## Documentação
+## 📚 Documentação
 
 | Documento | Conteúdo |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitetura completa, diagramas, racional de cada ferramenta |
-| [ROADMAP.md](ROADMAP.md) | Sprints, épicos, stories, critérios de aceite |
+| [ROADMAP.md](ROADMAP.md) | 20 sprints, épicos, stories, critérios de aceite |
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+| [BUILD_LOG.md](BUILD_LOG.md) | Log vivo de implementação — fonte de verdade entre releases |
 | [DATA_MODEL.md](DATA_MODEL.md) | Datasets, schemas, modelo dimensional |
-| [docs/decisions/](docs/decisions/) | ADRs — 25 decisões de arquitetura documentadas (16–25 = camada enterprise v2) |
+| [docs/decisions/](docs/decisions/) | ADRs — 26 decisões de arquitetura documentadas |
+| [docs/decisions/ADR-026-hybrid-search-reranker-crag.md](docs/decisions/ADR-026-hybrid-search-reranker-crag.md) | Hybrid Search/reranker/CRAG — achados honestos de regressão/correção |
 | [docs/system-design/](docs/system-design/) | System design: requisitos, capacidade, escala, HA, consistência, cache, segurança, observabilidade, DR, trade-offs |
 | [docs/c4/](docs/c4/) | C4 model — context / container / component (Mermaid) |
 | [docs/rfc/](docs/rfc/) | RFC-001 Data Mesh · RFC-002 ML Platform |
 | [docs/standards/](docs/standards/) | Padrões de código, API design e observabilidade |
+| [benchmarks/pipeline.md](benchmarks/pipeline.md) | Benchmark real do pipeline + extrapolação de custo documentada |
 | [governance/](governance/) | Governança, LGPD, segurança de IA |
 | [services/inference-service/](services/inference-service/) | Serviço DDD de referência (Strategy/Factory/Adapter) |
 
 ---
 
-## Projetos Relacionados
+## ⚠️ Limitações
 
-Argus é o **flagship de arquitetura** de um portfólio de projetos
-especializados. Cada um prova um recorte; o Argus mostra como eles se
-encaixam.
+- Nenhum componente de nuvem (Azure, Databricks, Snowflake, Power BI) foi provisionado de verdade —
+  `terraform validate`/`plan` passam, `apply` nunca foi executado;
+- Os provedores de LLM (Azure OpenAI, OpenAI, Gemini, DeepSeek, Bedrock) estão sem credencial real
+  neste ambiente — os adaptadores existem e são testados estruturalmente, mas não geram raciocínio de
+  LLM ao vivo;
+- O dataset Olist real não foi baixado (requer login Kaggle interativo) — toda métrica listada vem do
+  conjunto sintético ou do que já estava disponível;
+- `BM25Index` (Hybrid Search) não suporta filtro de metadado — só o lado dense do Hybrid Search
+  respeita `where` (documentado em ADR-026, não escondido);
+- O lineage emitido (`lakehouse/lineage/emitter.py`) segue o formato do spec OpenLineage, mas não usa
+  a lib `openlineage-python` nem envia para um backend HTTP real — é persistência local (SQLite + JSONL);
+- O feature store (`ml/feature_store/store.py`) é um SQLite mínimo, correto para point-in-time, mas
+  não é uma solução de escala de produção (ex.: Feast, Tecton);
+- O benchmark de pipeline (10.835,6 rec/s) mede pandas local em uma máquina, não um cluster Databricks
+  distribuído — documentado explicitamente em `benchmarks/pipeline.md`;
+- Service Mesh (Istio) e Argo CD/GitOps têm manifests válidos mas nunca foram exercitados contra um
+  cluster real (requer EKS provisionado).
+
+---
+
+## Status
+
+🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, 134 testes passando
+(`pytest`), CI verde com eval gate de qualidade de RAG. Deploy em nuvem real (Azure, Databricks,
+Snowflake, Power BI) ainda não executado, por decisão deliberada de não gerar custo de nuvem sem
+aprovação explícita.
+
+---
+
+## Contexto / Observações
+
+Peça de portfólio pessoal — não afiliado a nenhuma empresa real; "Customer Intelligence" é um domínio
+de negócio simulado para demonstrar competência técnica, não um produto comercial. Todo dado é
+público/anonimizado (Olist) ou sintético; nenhum dado pessoal real é utilizado neste repositório.
+Estimativas de custo de nuvem são extrapolações documentadas a partir de preços públicos, nunca uma
+fatura real. Números de desempenho (benchmark de pipeline, latência de inferência) são medições de uma
+única máquina local, não de infraestrutura de produção.
+
+---
+
+## 🔗 Projetos Relacionados
+
+Argus é o **flagship de arquitetura** de um portfólio de projetos especializados. Cada um prova um
+recorte; o Argus mostra como eles se encaixam.
 
 ```text
                          ENTERPRISE AI SYSTEMS
@@ -371,11 +640,12 @@ encaixam.
 
 ---
 
-## Autor
+## 🤖 Autor
 
 **Yuri Fernando Dubbern**
 
-Engenheiro de Dados · AI Engineer · Data Science · MLOps · Automação · Sistemas Embarcados · Pesquisa e Desenvolvimento
+Engenharia Elétrica · Ciência da Computação · Inteligência Artificial ·
+Sistemas Embarcados · Projeto de Hardware · Pesquisa e Desenvolvimento
 
 [LinkedIn](https://www.linkedin.com/in/yuridubbern) · [GitHub](https://github.com/Yuri-Fernando) · [Lattes](http://lattes.cnpq.br/7151392692642166) · [Linktree](https://linktr.ee/yuri.f.dubbern)
 
