@@ -1,0 +1,29 @@
+/* Template TPT (Teradata Parallel Transporter) — NÃO EXECUTADO neste repositório.
+   Exporta um bucket de hash da tabela para CSV em storage de objetos. Substitua as variáveis
+   via arquivo de job (-v). Credenciais NUNCA vão aqui: usar o cofre/secret scope da empresa. */
+DEFINE JOB export_orders
+DESCRIPTION 'Extração particionada de LEGACY_DB.ORDERS (snapshot consistente no watermark)'
+(
+  DEFINE SCHEMA orders_schema
+  (
+    order_id VARCHAR(30), customer_id VARCHAR(30), customer_email VARCHAR(120), region CHAR(2),
+    amount VARCHAR(40), status VARCHAR(20), event_ts VARCHAR(19), commit_seq VARCHAR(20),
+    event_id VARCHAR(64), op CHAR(1)
+  );
+  DEFINE OPERATOR export_op TYPE EXPORT SCHEMA orders_schema
+  ATTRIBUTES
+  (
+    VARCHAR TdpId = @TdpId, VARCHAR UserName = @UserName, VARCHAR UserPassword = @UserPassword,
+    VARCHAR SelectStmt = 'SELECT order_id, customer_id, customer_email, region,
+        CAST(amount AS VARCHAR(40)), status, CAST(event_ts AS VARCHAR(19)),
+        CAST(@SourceWatermark AS VARCHAR(20)), ''SNAP-'' || order_id, ''I''
+      FROM LEGACY_DB.ORDERS
+      WHERE HASHBUCKET(HASHROW(order_id)) MOD @Partitions = @PartitionIndex
+      FOR ACCESS'  /* leitura consistente: capturar o watermark ANTES e gravá-lo no manifesto */
+  );
+  DEFINE OPERATOR write_op TYPE DATACONNECTOR CONSUMER SCHEMA *
+  ATTRIBUTES (VARCHAR FileName = @OutputFile, VARCHAR Format = 'Delimited',
+              VARCHAR TextDelimiter = ',', VARCHAR QuotedData = 'Optional',
+              VARCHAR OpenMode = 'Write');
+  APPLY TO OPERATOR (write_op) SELECT * FROM OPERATOR (export_op);
+);

@@ -1,0 +1,27 @@
+# Databricks Asset Bundle — migração Teradata (domínio migration/teradata).
+# ESCRITO MAS NÃO IMPLANTADO: nenhum workspace Databricks foi usado nesta base.
+# Validar com `databricks bundle validate -t dev` antes do primeiro deploy.
+bundle:
+  name: argus-teradata-migration
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog: {description: "Catálogo do Unity Catalog", default: argus_dev}
+  schema: {description: "Schema alvo", default: legacy_orders}
+  landing_volume: {description: "Volume com os unloads + manifestos", default: landing}
+  alert_email: {description: "Destinatário de falhas", default: data-eng@example.test}
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: ${DATABRICKS_HOST}      # via ambiente/OAuth; nunca token no arquivo
+  prod:
+    mode: production
+    variables: {catalog: argus_prod}
+    workspace:
+      host: ${DATABRICKS_HOST}
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}

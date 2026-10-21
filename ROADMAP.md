@@ -228,3 +228,17 @@ See [CHANGELOG.md 2.10.0](CHANGELOG.md).
 - [x] `ml/feature_store/store.py` — minimal SQLite feature store with point-in-time-correct lookups (`feature_values` append-only; `get_features(..., as_of=T)` resolves the greatest `event_timestamp <= T`, never the latest row) — the actual leakage guarantee a training-label point-in-time join needs, with a dedicated leakage test
 - [x] `benchmarks/run_pipeline_benchmark.py` — real (no-mock) measurement of a full Bronze→Silver→DQ run: 8.537s, 92,500 rows, 10,835.6 records/s, 1.13% failure rate (1,045/92,500 quarantined by real DQ rules); cost estimate is a documented extrapolation from Azure Databricks' public list price, not an invented number — `benchmarks/pipeline.md`'s table is filled with real numbers instead of empty cells
 - **Acceptance criteria:** every new number in `benchmarks/pipeline.md` comes from an actual measured run, not a guess; a contract violation actually raises and is caught by a test, not just logged; `schema_registry` is proven not to crash the pipeline on a missing/retyped column where `enforce_schema` used to; the feature store's point-in-time lookup is proven not to leak a future value via a dedicated test. `pytest`: 134 passed, 1 skipped (same pre-existing Databricks/Snowflake skip).
+
+### Sprint 21 — Modernização Teradata → Databricks (`migration/teradata`, outubro/2026) 🟡
+
+Incorpora a PoC Lakebridge ao Argus (ADR-027). Detalhe de estado (implementado × testado × planejado) em
+[migration/README.md](migration/README.md) e [docs/migration/EVIDENCE.md](docs/migration/EVIDENCE.md).
+
+- [x] Contrato tipado, manifestos, CDC por `commit_seq` + watermark, gaps/checkpoint/audit, quarentena/drift
+- [x] Engines SQLite + Spark/Delta (59 testes verdes no container Spark 3.5.3 / Delta 3.2.1)
+- [x] Reconciliação independente + gate de publicação da Gold; conversor SQL + assessment + CLI
+- [x] Governança UC (gerador), advisor de layout, bundle Databricks, CI (escritos)
+- [ ] Rodar em Databricks Runtime (bundle validate/deploy) e em Spark 4
+- [ ] TPT/inventário DBC contra um Teradata real; benchmark em volume representativo
+- [ ] Comparar conversão com o Lakebridge oficial; SCD1/SCD2 via AUTO CDC
+- **Acceptance criteria:** nenhuma afirmação de desempenho/compatibilidade sem medição registrada no EVIDENCE.

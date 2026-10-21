@@ -74,3 +74,22 @@ mlflow-ui:
 
 clean:
 	rm -rf data/raw/olist data/synthetic/*/*.csv data/documents/*.md data/documents/*.pdf .pytest_cache **/__pycache__
+
+# --- migration/teradata (Teradata -> Databricks) ---------------------------------------------
+.PHONY: migration-test migration-demo migration-plan migration-spark-image migration-spark-test
+
+migration-test:           ## suíte offline (sem JVM): contrato, CDC, reconciliação, SQL
+	python -m pytest tests/migration -q
+
+migration-demo:           ## unload sintético + DAG completo (engine sqlite)
+	python -m migration.teradata demo --output .migration/demo
+
+migration-plan:           ## assessment dos scripts legados de exemplo + ondas/estimativa
+	python -m migration.teradata plan
+
+migration-spark-image:    ## constrói a imagem Spark 3.5 + Delta 3.2 (JVM 17)
+	docker build -f migration/docker/Dockerfile.spark-delta -t argus-spark-delta:3.5 migration/docker
+
+migration-spark-test:     ## suíte completa com Spark/Delta reais dentro da imagem
+	docker run --rm -v "$(CURDIR):/work" -e RUN_DELTA_TESTS=1 argus-spark-delta:3.5 \
+	  python -m pytest tests/migration -q -rs

@@ -1,0 +1,30 @@
+# Job do Databricks para o DAG de migration/teradata/pipeline.py.
+# O DAG completo (verify -> ingest -> gold_staging -> reconcile -> gate -> publish) roda dentro
+# da tarefa `migrate`; o gate é interno: se a reconciliação reprovar, a Gold NÃO é publicada e o
+# comando sai com código 2, o que FALHA a tarefa e dispara o e-mail.
+# ESCRITO MAS NÃO IMPLANTADO: nenhum workspace Databricks foi usado nesta base.
+resources:
+  jobs:
+    argus_teradata_migration:
+      name: argus-teradata-migration-${bundle.target}
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure: ["${var.alert_email}"]
+      parameters:
+        - {name: source_dir, default: "/Volumes/${var.catalog}/${var.schema}/${var.landing_volume}/orders"}
+        - {name: workdir, default: "/Volumes/${var.catalog}/${var.schema}/${var.landing_volume}/work"}
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"
+            dependencies: ["../dist/argus-2.2.0-py3-none-any.whl", "sqlglot>=26,<30", "pyyaml>=6"]
+      tasks:
+        - task_key: migrate
+          environment_key: default
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: argus
+            entry_point: argus-migrate
+            parameters: [execute, "{{job.parameters.source_dir}}", --engine, delta,
+                         --workdir, "{{job.parameters.workdir}}"]

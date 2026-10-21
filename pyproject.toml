@@ -38,6 +38,8 @@ dependencies = [
 
 [project.optional-dependencies]
 pyspark = ["pyspark>=3.5", "delta-spark>=3.2"]
+migration = ["sqlglot>=26,<30", "pyyaml>=6.0"]
+teradata = ["teradatasql>=20,<21"]
 dbt = ["dbt-core>=1.8", "dbt-snowflake>=1.8", "dbt-databricks>=1.8"]
 docs-pdf = ["reportlab>=4.2"]
 dev = ["pytest>=8.2", "pytest-cov>=5.0", "ruff>=0.4", "mypy>=1.10"]
@@ -84,7 +86,12 @@ target-version = "py310"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
+    "spark: exige JVM + Spark/Delta (imagem migration/docker) — roda com RUN_DELTA_TESTS=1",
     "integration: exige brokers/serviços externos (Kafka/RabbitMQ) — roda com RUN_INTEGRATION=1 após `make up-enterprise`",
     "finetune: baixa um LLM (~1GB) e treina de verdade (LoRA/QLoRA) — roda com RUN_FINETUNE=1; lento e pesado para o default",
     "reranker_model: baixa o modelo cross-encoder real (~67M params) e roda inferência de verdade — pula graciosamente sem rede/modelo.",
 ]
+
+# Domínio migration/teradata (Teradata -> Databricks). Ver migration/README.md.
+[project.scripts]
+argus-migrate = "migration.teradata.cli:main"

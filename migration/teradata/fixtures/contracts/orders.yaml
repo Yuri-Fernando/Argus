@@ -1,0 +1,29 @@
+# Contrato do feed LEGACY_DB.ORDERS (snapshot + CDC) -> Bronze/Silver/Gold.
+# Origem simulada: nenhuma linha vem de um Teradata real (ver docs/migration/EVIDENCE.md).
+name: legacy_db.orders
+version: 1
+source: "LEGACY_DB.ORDERS — Teradata MULTISET TABLE, PRIMARY INDEX (order_id)"
+key: order_id
+# Posição de commit por mudança (LSN/sequência do change table), densa por tabela.
+# É a ordem autoritativa do CDC; event_ts é só atributo de negócio.
+sequence: commit_seq
+event_id: event_id
+op: op
+delete_op: D
+# Política de gaps: "fail" aborta o batch; "record" aplica, registra o gap e só avança o
+# checkpoint até o último commit_seq contíguo.
+gap_policy: fail
+# Quantas linhas em quarentena o gate de reconciliação tolera antes de reprovar a publicação.
+max_quarantine_rows: 0
+columns:
+  - {name: order_id, type: VARCHAR(30), nullable: false}
+  - {name: customer_id, type: VARCHAR(30), nullable: false, delete_may_be_null: true}
+  - {name: customer_email, type: VARCHAR(120), nullable: true, pii: email}
+  - {name: region, type: CHAR(2), nullable: false, delete_may_be_null: true}
+  - {name: amount, type: "DECIMAL(18,2)", nullable: false, delete_may_be_null: true, min: 0}
+  - {name: status, type: VARCHAR(20), nullable: false, delete_may_be_null: true,
+     allowed: [PENDING, PAID, SHIPPED, CANCELLED]}
+  - {name: event_ts, type: TIMESTAMP(0), nullable: false}
+  - {name: commit_seq, type: BIGINT, nullable: false}
+  - {name: event_id, type: VARCHAR(64), nullable: false}
+  - {name: op, type: CHAR(1), nullable: false, allowed: [I, U, D]}

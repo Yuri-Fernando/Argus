@@ -1,0 +1,13 @@
+-- Workload legado SIMULADO (nenhum dado de cliente). DDL do domínio de pedidos.
+CREATE MULTISET TABLE LEGACY_DB.ORDERS ,NO FALLBACK
+(
+  order_id VARCHAR(30) CHARACTER SET LATIN NOT CASESPECIFIC NOT NULL,
+  customer_id VARCHAR(30),
+  region CHAR(2),
+  amount DECIMAL(18,2),
+  status VARCHAR(20),
+  event_ts TIMESTAMP(0)
+) UNIQUE PRIMARY INDEX (order_id);
+
+CREATE SET TABLE LEGACY_DB.CUSTOMER_PERIOD (cust_id INTEGER, valid PERIOD(DATE)) PRIMARY INDEX (cust_id);
+COLLECT STATISTICS ON LEGACY_DB.ORDERS COLUMN (region, status);

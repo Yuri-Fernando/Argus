@@ -80,3 +80,31 @@ node_modules/
 
 # Fine-tuning (LoRA/QLoRA)
 ml/fine_tuning/adapters/
+
+# migration/teradata — saídas de execução local
+.migration/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# --- Material pessoal/de processo: vaga, brainstorm, entrevista, handoffs de IA (nunca versionar) ---
+novo/
+docs/migration/poc-original/
+docs/migration/melhoria_plano_original.md
+melhoria*.md
+README2.md
+ROADMAP2.md
+CLAUDE_HANDOFF*
+ROLE_MATCH*
+Lakebridge_Teradata_Databricks_PoC*
+*vaga*
+*brainstorm*
+*entrevista*
+*curriculo*
+*currículo*
+
+# Insumos brutos de trabalho (conversas de design e descrições de vagas): ficam locais, não versionados
+rascunho.md
+add2.txt
+tributario.txt
+Auditoria_Portfolio_*.txt

@@ -6,7 +6,8 @@
 ![tests](https://img.shields.io/badge/pytest-134%20passed%20%2F%201%20skipped-0a8a0a)
 ![mdm](https://img.shields.io/badge/MDM%20false--merge-2.76%25-2a78d6)
 ![pipeline](https://img.shields.io/badge/pipeline-10.835%20rec%2Fs-c8742a)
-![versão](https://img.shields.io/badge/vers%C3%A3o-v2.10.0-4a5563) ![license](https://img.shields.io/badge/license-MIT-4a5563)
+![migration](https://img.shields.io/badge/migration%20(Spark%2FDelta%20real)-59%20passed-0a8a0a)
+![versão](https://img.shields.io/badge/vers%C3%A3o-v2.11.0-4a5563) ![license](https://img.shields.io/badge/license-MIT-4a5563)
 
 🇺🇸 Read in English: [README-en.md](README-en.md)
 
@@ -17,6 +18,11 @@
 🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, com 134 testes passando
 (`pytest`) e CI verde. Deploy em nuvem real (Azure, Databricks, Snowflake, Power BI) ainda não foi
 executado — por decisão deliberada de não gerar custo de nuvem sem aprovação explícita do usuário.
+
+**Novo na v2.11.0:** domínio `migration/teradata/` de modernização Teradata → Databricks (contrato de dados,
+CDC por posição de commit, reconciliação com gate, conversor SQL, assessment e CLI), com 59 testes
+passando em container com Spark/Delta reais. Teradata e workspace Databricks reais **não** foram
+usados. Ver [seção dedicada](#-modernização-de-data-warehouse-legado-teradata--databricks-v2110).
 
 Plataforma full-stack de Dados & IA para Customer Intelligence corporativo, cobrindo de ponta a ponta
 as competências técnicas mais recorrentes em vagas de Engenharia de Dados, Governança/MDM, MLOps e
@@ -65,13 +71,13 @@ estrutura do sistema.
 ## 🧭 Origem do Projeto
 
 O Argus nasceu como especificação consolidada (v1.0.0, agosto/2026) a partir de três rodadas de
-conversas de design (preservadas verbatim em `rascunho.md`), e evoluiu desde então em duas frentes
+conversas de design (o texto bruto dessas conversas ficou como material de trabalho local, não versionado), e evoluiu desde então em duas frentes
 recorrentes:
 
 1. **Implementação real** sobre a especificação — cada sprint do `ROADMAP.md` só vira ✅ quando tem
    código executado e métrica medida, nunca por "parece pronto".
 2. **Auditorias de portfólio periódicas** contra requisitos reais de vagas de mercado
-   (`tributario.txt`, `add2.txt`, `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt`) — cada
+   (descrições de vagas usadas como insumo, mantidas fora do repositório, e a auditoria `Auditoria_Portfolio_Skills_Stacks_Repos_Certificacoes.txt`) — cada
    gap encontrado numa auditoria gera um sprint novo, nunca um sprint é inflado para "parecer" cobrir
    mais do que cobre. As três rodadas mais recentes (outubro/2026) fecharam, nessa ordem: RAG avançado
    (Hybrid Search + reranker + CRAG + prompt registry + eval gate de CI — Sprint 18), governança de MDM
@@ -389,6 +395,97 @@ domínio de negócio já modelado.
 
 ---
 
+## 🔄 Modernização de Data Warehouse legado: Teradata → Databricks (v2.11.0)
+
+Domínio novo, `migration/teradata/`, que adiciona ao Argus a capacidade de **modernizar um Data
+Warehouse legado**: inventariar e converter SQL/BTEQ, ingerir snapshot + CDC com contrato de dados,
+aplicar no Lakehouse (Bronze → Silver → Gold em Delta) e **provar a paridade com a origem antes de
+publicar**. Nenhum módulo anterior do Argus foi alterado. Decisões em
+[ADR-027](docs/decisions/ADR-027-teradata-modernization.md), avaliação do material de partida em
+[docs/migration/AVALIACAO_POC.md](docs/migration/AVALIACAO_POC.md), evidências e limites em
+[docs/migration/EVIDENCE.md](docs/migration/EVIDENCE.md), guia do domínio em
+[migration/README.md](migration/README.md).
+
+### Origem
+
+O domínio nasceu da avaliação de uma PoC independente (simulador de snapshot/CDC, engine SQLite,
+job PySpark/Delta nunca executado e um conversor SQLGlot). Em vez de criar outro repositório, a PoC foi
+auditada, teve **12 defeitos** corrigidos e foi incorporada ao Argus, que já tinha contratos, CDC,
+lineage e governança, mas processamento só local (pandas/Parquet) e `databricks/` vazio.
+
+### O que foi feito (v2.11.0)
+
+| Área | Implementação | Teste |
+|---|---|---|
+| **Contrato de dados** (`contracts.py`) | Schema tipado (DECIMAL/TIMESTAMP/CHAR/inteiros), NULL por operação, domínio e mínimo; sem arredondamento silencioso; drift aditivo × breaking | `test_contracts.py` |
+| **Manifestos** (`extraction/manifest.py`) | Linhas, bytes e sha256 por arquivo + `source_watermark` do snapshot; arquivo truncado/adulterado/ausente falha o batch antes de escrever | `test_manifest_reconciliation.py` |
+| **CDC** (`model.py`, engines) | Ordem por `commit_seq` (posição de commit), não por `event_ts`; eventos já cobertos pelo snapshot não são reaplicados; tombstones; idempotência por `event_id`; colisão de payload falha o batch | `test_cdc_sqlite.py` |
+| **Gaps, checkpoint, auditoria** | Detecção de buracos de sequência (`fail` ou `record`), checkpoint contíguo, chegada tardia resolve o gap, trilha `audit_log`, reconstrução da Silver a partir do Bronze | `test_cdc_sqlite.py` |
+| **Quarentena** | Linha que viola o contrato vai para quarentena rastreável e é resolvida por batch corretivo posterior | `test_cdc_sqlite.py`, Spark |
+| **Engine SQLite** (`engines/sqlite_engine.py`) | Referência offline: um batch = uma transação (Bronze, Silver, quarentena, gaps, checkpoint, auditoria) | todos os offline |
+| **Engine Spark/Delta** (`engines/spark_engine.py`) | MERGE com guarda de sequência, mesma semântica do SQLite; marcador de commit gravado por último (Delta não tem transação multi-tabela); retry reaplica com segurança | `test_spark_delta.py` |
+| **Reconciliação + gate** (`reconciliation.py`, `pipeline.py`) | Esperado calculado só dos arquivos de origem; hash sha256 por chave, diff campo a campo, checksum de tabela independente de ordem, Gold por grupo, KPIs, quarentena e gaps abertos. Gold só é publicada (versionada) se tudo passar | `test_manifest_reconciliation.py` |
+| **Conversão SQL** (`sql_conversion/`) | Splitter (BTEQ, macros, procedures, literais), 31 regras de construções Teradata, mapeamento de tipos, `CREATE TABLE` → Delta DDL via AST, `COLLECT STATISTICS` → `ANALYZE TABLE`, guarda contra saídas erradas do SQLGlot | `test_sql_conversion.py` |
+| **Assessment** (`assessment.py`) | Inventário por objeto, complexidade, ondas de migração, estimativa de esforço (heurística), relatórios JSON/CSV/HTML | `test_sql_conversion.py`, CLI |
+| **CLI** (`cli.py`) | `argus-migrate inventory · plan · convert · validate · execute · demo` com códigos de saída 0/2/3/4 | `test_governance_and_cli.py` |
+| **Governança** (`governance.py`) | Gera DDL do Unity Catalog: tags de PII, máscaras, row filter por região, grants mínimos por camada | `test_governance_and_cli.py` |
+| **Otimização** (`optimization.py`) | Advisor de layout Delta (liquid clustering × partição), skew, AQE, Photon; `SparkEngine.explain()` | `test_governance_and_cli.py`, Spark |
+| **Infra** | Imagem Docker Spark 3.5.3 + Delta 3.2.1, bundle Databricks, workflow `migration.yml`, alvos `make migration-*`, template TPT e inventário DBC | — |
+
+### Achados reais (não plantados)
+
+1. **Ordem do CDC.** A PoC ordenava por `(event_ts, event_id)`: update com o mesmo timestamp, ou com
+   timestamp antigo e commit posterior, resolvia errado. Corrigido com `commit_seq`; há teste para cada caso.
+2. **SQLGlot 29.0.1 erra sem lançar exceção.** `SAMPLE n` vira `TABLESAMPLE ()` (inválido), `= ANY (a, b)`
+   vira uma lambda tautológica, `CAST(x AS DATE FORMAT '...')` perde o formato, `(FORMAT '..')` e `INDEX()`
+   passam sem conversão. Todos são bloqueados e testados (9 padrões).
+3. **Gold sobrescrita direto** deixava consumidores com agregados inconsistentes numa falha. Agora há
+   `gold_staging` e publicação versionada só depois do gate.
+4. **Pipeline "passava" sem origem.** Achado pelo teste da CLI: diretório sem manifestos dava sucesso vazio.
+   Agora falha explicitamente.
+5. **Custo do engine Delta com batches pequenos.** O demo de 4 batches (~35 eventos) levou ~220 s na
+   ingestão dentro do container: é overhead de muitos jobs Spark pequenos, não volume. Está correto, mas
+   não está otimizado, e isso é dito no `EVIDENCE.md`.
+
+### Resultados medidos
+
+| O quê | Resultado | Como foi medido |
+|---|---|---|
+| Testes do domínio, offline | 51 passaram, 8 pulados | `pytest tests/migration` |
+| Testes do domínio, com Spark/Delta reais | **59 passaram** | `RUN_DELTA_TESTS=1` no container (Spark 3.5.3, Delta 3.2.1, `local[2]`) |
+| Paridade SQLite × Delta | checksum de tabela, contadores por batch e hash do estado Silver idênticos nos 3 cenários (limpo, tardio, sujo) | `test_parity_with_sqlite` |
+| Silver corrompida de propósito | gate reprova (saída 2) e a Gold anterior é preservada | `test_gate_failure_keeps_previous_gold`, `test_corruption_blocks_gold` |
+| Assessment dos SQLs legados de exemplo | 17 objetos: 5 automáticos, 1 em revisão, 8 bloqueados, 3 comandos BTEQ de sessão | `argus-migrate plan` |
+| Throughput do engine de referência | ~1.900 eventos/s (3 mil eventos) e ~3.800 eventos/s (30 mil) | `benchmarks/run_migration_benchmark.py`, dados sintéticos, uma máquina |
+
+Os números de throughput são do **engine SQLite local com dados sintéticos**. Não dizem nada sobre
+Teradata, TPT ou Databricks.
+
+### Estado: implementado × executado × planejado
+
+| Capacidade | Implementado | Executado e testado | Planejado |
+|---|:-:|:-:|:-:|
+| Contrato, manifesto, CDC, gaps, quarentena, reconciliação, gate | ✅ | ✅ | |
+| Engine Spark/Delta | ✅ | ✅ container local | Databricks Runtime, Spark 4 |
+| Conversor SQL, assessment, CLI | ✅ | ✅ | validação contra Teradata/Databricks reais |
+| Governança Unity Catalog | ✅ gerador | ✅ texto e máscara | aplicar em workspace |
+| Advisor de layout, `explain` | ✅ | ✅ planos | benchmark em volume representativo |
+| TPT, inventário DBC | ✅ | ❌ | execução contra Teradata |
+| Bundle Databricks, workflow de CI | ✅ | ❌ | `bundle validate/deploy`, primeira execução no GitHub |
+
+### Como rodar (sem custo, tudo local)
+
+```bash
+pip install -e ".[migration]"                               # sqlglot + pyyaml
+make migration-test                                         # 51 testes offline
+python -m migration.teradata plan                           # assessment + ondas
+python -m migration.teradata convert --schema main.legacy   # convertidos + bloqueados (exit 3)
+python -m migration.teradata demo --scenario dirty          # unload sintético + DAG + gate
+make migration-spark-image && make migration-spark-test     # Spark/Delta reais em Docker (59 testes)
+```
+
+---
+
 ## 🔭 Visão de Longo Prazo
 
 ```text
@@ -441,6 +538,7 @@ Google ADK adapter, Argo CD/EKS ao vivo, incremental dbt/SCD2 no Gold.
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| [2.11.0](CHANGELOG.md) | 2026-10-21 | Domínio Teradata → Databricks: contrato de dados, manifestos, CDC por `commit_seq`, engines SQLite e Spark/Delta, reconciliação com gate, conversor SQL, assessment, CLI, governança UC, bundle Databricks, CI. 59 testes com Spark/Delta reais (ADR-027). |
 | [2.10.0](CHANGELOG.md) | 2026-10-06 | Data contracts, CDC, lineage (OpenLineage-shaped), schema registry, feature store, benchmark real (10.835,6 rec/s). 134 passed/1 skipped. |
 | [2.9.0](CHANGELOG.md) | 2026-10-06 | MDM Governance: steward, review queue, merge/unmerge, remediação, false-merge-rate 2,76%. 98 passed/1 skipped. |
 | [2.8.0](CHANGELOG.md) | 2026-10-06 | Hybrid Search + reranker + CRAG + prompt registry + eval gate no CI (ADR-026). |
@@ -507,11 +605,13 @@ agents/            6 agentes (orquestrador, qualidade, recomendação, monitoram
                     prompt_registry/ (versionado, rollback não-destrutivo)
 api/                FastAPI + GraphQL
 apps/              [v2] Angular web-shell + microfrontends (skeleton)
-benchmarks/         run_pipeline_benchmark.py + pipeline.md (10.835,6 rec/s, medido)
+benchmarks/         run_pipeline_benchmark.py + pipeline.md (10.835,6 rec/s, medido) +
+                    run_migration_benchmark.py (engine de migração, dados sintéticos)
 data/               Geradores sintéticos + documentos (RAG)
 data-platform/     [v2] data-products/ — contratos de Data Product (Data Mesh, RFC-001)
 data_quality/       Engine de regras + quarentena + contracts/ (schema/SLA por dataset, novo)
 dashboard/          Dashboard Streamlit
+databricks/         [v2.11] Asset Bundle + job de migração (escritos, não implantados)
 dbt/                Semantic layer (dbt/MetricFlow)
 docs/decisions/     ADRs — 26 Architecture Decision Records
 governance/         LGPD, segurança de IA, políticas
@@ -519,6 +619,8 @@ ingestion/          Ingestão + cdc/ (snapshot-diff, novo)
 k8s/                Manifests Kubernetes
 lakehouse/          Pipeline Bronze → Silver + lineage/ (OpenLineage-shaped) + schema_registry/ (novo)
 mcp/                Servidor MCP + ferramentas
+migration/          [v2.11] teradata/ — contrato, CDC, engines SQLite/Delta, reconciliação, conversão SQL,
+                    assessment, governança UC, CLI argus-migrate + docker/ (Spark 3.5.3 + Delta 3.2.1)
 mdm/                Entity Resolution + Golden Record + governance/ (steward/review queue/merge, novo)
 ml/                 Features, churn, segmentação, reforço, explicabilidade, fine_tuning (LoRA/QLoRA) +
                     feature_store/ (point-in-time, novo)
@@ -532,7 +634,8 @@ services/          [v2] Serviços de domínio DDD: inference-service (Python, �
                     customer-service (Java/Spring, ✅ compila e testa)
 snowflake/          DDL, semantic views, local runner (DuckDB)
 terraform/          IaC — Azure/Databricks/Snowflake (v1) + AWS modules EKS/MSK (v2, referência)
-tests/              Pirâmide de testes (unit/integration/data/ml/ai) + bdd/ (behave) — 134 passed/1 skipped
+tests/              Pirâmide de testes (unit/integration/data/ml/ai) + bdd/ (behave) — 134 passed/1 skipped;
+                    migration/ — 51 offline + 8 Spark/Delta reais (59 passed no container)
 docs/system-design/ [v2] 15 docs de system design
 docs/c4/           [v2] C4 model (Mermaid)
 docs/rfc/          [v2] RFC-001 Data Mesh, RFC-002 ML Platform
@@ -552,7 +655,11 @@ docs/standards/    [v2] padrões de código / API / observabilidade
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
 | [BUILD_LOG.md](BUILD_LOG.md) | Log vivo de implementação — fonte de verdade entre releases |
 | [DATA_MODEL.md](DATA_MODEL.md) | Datasets, schemas, modelo dimensional |
-| [docs/decisions/](docs/decisions/) | ADRs — 26 decisões de arquitetura documentadas |
+| [docs/decisions/](docs/decisions/) | ADRs — 27 decisões de arquitetura documentadas |
+| [docs/decisions/ADR-027-teradata-modernization.md](docs/decisions/ADR-027-teradata-modernization.md) | Domínio Teradata → Databricks: decisões, consequências e limites |
+| [migration/README.md](migration/README.md) | Guia do domínio de migração: estado, uso, layout |
+| [docs/migration/AVALIACAO_POC.md](docs/migration/AVALIACAO_POC.md) | Avaliação do material de partida e 12 defeitos corrigidos |
+| [docs/migration/EVIDENCE.md](docs/migration/EVIDENCE.md) | Evidências medidas, o que não foi executado e premissas |
 | [docs/decisions/ADR-026-hybrid-search-reranker-crag.md](docs/decisions/ADR-026-hybrid-search-reranker-crag.md) | Hybrid Search/reranker/CRAG — achados honestos de regressão/correção |
 | [docs/system-design/](docs/system-design/) | System design: requisitos, capacidade, escala, HA, consistência, cache, segurança, observabilidade, DR, trade-offs |
 | [docs/c4/](docs/c4/) | C4 model — context / container / component (Mermaid) |
@@ -582,7 +689,14 @@ docs/standards/    [v2] padrões de código / API / observabilidade
 - O benchmark de pipeline (10.835,6 rec/s) mede pandas local em uma máquina, não um cluster Databricks
   distribuído — documentado explicitamente em `benchmarks/pipeline.md`;
 - Service Mesh (Istio) e Argo CD/GitOps têm manifests válidos mas nunca foram exercitados contra um
-  cluster real (requer EKS provisionado).
+  cluster real (requer EKS provisionado);
+- **Migração Teradata (v2.11.0):** nenhum Teradata real, TPT ou workspace Databricks foi usado; o engine
+  Delta rodou em Spark 3.5.3 local (não em Databricks Runtime nem Spark 4); o bundle Databricks, o
+  inventário DBC, o template TPT, o gerador de governança Unity Catalog e o workflow de CI estão escritos,
+  mas nunca foram executados contra os sistemas reais;
+- O engine Delta está correto, mas não otimizado para batches pequenos (~220 s para 4 batches de ~35
+  eventos no container); o throughput de ~3.800 eventos/s é do engine SQLite com dados sintéticos;
+- A estimativa de esforço do assessment (horas por status) é heurística de planejamento, não medição.
 
 ---
 
@@ -591,7 +705,8 @@ docs/standards/    [v2] padrões de código / API / observabilidade
 🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, 134 testes passando
 (`pytest`), CI verde com eval gate de qualidade de RAG. Deploy em nuvem real (Azure, Databricks,
 Snowflake, Power BI) ainda não executado, por decisão deliberada de não gerar custo de nuvem sem
-aprovação explícita.
+aprovação explícita. Domínio de migração Teradata → Databricks (v2.11.0) validado com Spark/Delta reais
+em container local (59 testes); Teradata e Databricks reais não foram usados.
 
 ---
 

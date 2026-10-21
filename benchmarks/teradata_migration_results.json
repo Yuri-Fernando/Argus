@@ -1,0 +1,46 @@
+{
+  "measured_at": "2026-10-21T16:01:09Z",
+  "environment": {
+    "python": "3.10.8",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count": 6
+  },
+  "synthetic": true,
+  "disclaimer": "Dados sintéticos, máquina única, sem Teradata/Databricks. Não é benchmark empresarial nem comparação de custo.",
+  "results": [
+    {
+      "rows": 2000,
+      "approx_events": 3011,
+      "engine": "sqlite",
+      "generate_seconds": 0.085,
+      "pipeline_seconds": 1.58,
+      "events_per_second": 1905.6,
+      "task_seconds": {
+        "verify_manifests": 0.0292,
+        "ingest_batches": 0.5206,
+        "build_gold_staging": 0.0311,
+        "reconcile": 0.3179,
+        "gate": 0.0,
+        "publish_gold": 0.0222
+      },
+      "reconciliation_passed": true
+    },
+    {
+      "rows": 20000,
+      "approx_events": 30011,
+      "engine": "sqlite",
+      "generate_seconds": 0.362,
+      "pipeline_seconds": 7.939,
+      "events_per_second": 3780.0,
+      "task_seconds": {
+        "verify_manifests": 0.0834,
+        "ingest_batches": 5.1274,
+        "build_gold_staging": 0.0934,
+        "reconcile": 2.5815,
+        "gate": 0.0,
+        "publish_gold": 0.0209
+      },
+      "reconciliation_passed": true
+    }
+  ]
+}

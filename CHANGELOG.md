@@ -7,6 +7,28 @@ In progress: 3 new notebooks (`07_rag_document_intelligence`, `08_agents_mcp_a2a
 
 ---
 
+## [2.11.0] — 2026-10-21 — Domínio de modernização Teradata → Databricks (`migration/teradata`)
+
+Incorpora e corrige a "Lakebridge Migration PoC" como domínio do Argus (ADR-027; avaliação em
+`docs/migration/AVALIACAO_POC.md`). Evidências e limites em `docs/migration/EVIDENCE.md`.
+
+### Added
+- Contrato tipado (DECIMAL/TIMESTAMP/NULL/domínio), quarentena, drift; manifestos com sha256 e watermark.
+- CDC ordenado por `commit_seq` + snapshot watermark, detecção de gaps, checkpoint, audit trail.
+- Engines SQLite (referência) e Spark/Delta (MERGE) com testes de paridade; Docker Spark 3.5.3/Delta 3.2.1.
+- Reconciliação independente (hash por chave, checksum, KPIs) e gate de publicação da Gold versionada.
+- Conversor SQL (splitter, regras, type mapping, guarda contra saídas erradas do SQLGlot) e assessment
+  com ondas/estimativa e relatórios JSON/CSV/HTML; CLI `argus-migrate`.
+- Governança Unity Catalog (gerador), advisor de layout, bundle Databricks (não implantado), CI e benchmark local.
+
+### Verificado
+- 59 testes passando no container com Spark/Delta reais (51 offline + 8 Spark).
+
+### Não verificado
+- Teradata/TPT reais, workspace Databricks, Spark 4, benchmark em volume representativo.
+
+---
+
 ## [2.10.0] — 2026-10-06 — Data contracts, CDC, lineage (OpenLineage-shaped), schema registry, feature store, benchmark
 
 Fecha a maior parte da seção "3) DATA ENGINEERING / LAKEHOUSE" de
