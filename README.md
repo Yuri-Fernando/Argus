@@ -661,6 +661,17 @@ Histórico completo e numeração semântica: [CHANGELOG.md](CHANGELOG.md).
 
 ## 🔮 Próximos Passos
 
+**Próxima etapa (v2.13) — pendências herdadas da v2.11/v2.12:**
+- [ ] Conferir a primeira execução dos workflows `governance.yml` e `migration.yml` no GitHub Actions (ainda não rodaram);
+- [ ] Executar `UnityCatalogProvider` e `OpenMetadataProvider` contra um workspace/servidor reais (hoje só com clientes falsos);
+- [ ] Enforcement real de RBAC: aplicar `rbac.yaml` via IaC no Unity Catalog/Snowflake e medir (hoje a autorização é simulação local);
+      incluir a correção do excesso apontado por `terraform-diff` (`SELECT` no catálogo inteiro para `data-analysts`);
+- [ ] Adaptador de billing real (Databricks `system.billing`) no lugar do sintético, quando houver ambiente autorizado;
+- [ ] Zerar os 23 achados do `ruff check .` que já existiam fora de governança/migração (ex.: `snowflake/local_runner.py`,
+      `rag/evaluation/`) para que o `make lint` global passe;
+- [ ] Migração Teradata: rodar no Databricks Runtime/Spark 4, validar o bundle (`bundle validate/deploy`) e medir volume representativo;
+- [ ] Decidir quanto ao fim das linhas dos demais arquivos (padrão LF) com um `.gitattributes`, para evitar regressões de CRLF no Windows.
+
 **Dependem de ação do usuário (não bloqueiam o restante do trabalho):**
 - `terraform apply` contra contas reais de Azure/Databricks/Snowflake — hoje apenas `validate`/`plan`
   são executados, por decisão deliberada de não gerar custo de nuvem sem aprovação explícita;

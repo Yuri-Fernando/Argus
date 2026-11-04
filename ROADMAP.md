@@ -257,3 +257,15 @@ Camada operacional de governança sobre contratos, qualidade e lineage existente
 - [ ] Adaptador de billing real (Databricks `system.billing`) quando houver ambiente autorizado
 - **Acceptance criteria:** governança funcionando de ponta a ponta localmente, sem custo, com evidência reproduzível; nada
   declarado como executado em nuvem sem execução comprovada.
+
+### Sprint 23 — Próxima etapa: executar o que hoje só está codificado ⏳ Planejada
+
+Fecha as pendências declaradas nas Sprints 21 e 22 (nada aqui foi executado ainda):
+
+- [ ] Primeira execução dos workflows `governance.yml` e `migration.yml` no GitHub Actions
+- [ ] `UnityCatalogProvider`/`OpenMetadataProvider` contra ambientes reais; enforcement real de RBAC via IaC (corrigir o excesso do `terraform-diff`)
+- [ ] Adaptador de billing real (Databricks `system.billing`)
+- [ ] Zerar os 23 achados pré-existentes do `ruff check .` (`make lint` global verde)
+- [ ] Migração Teradata em Databricks Runtime/Spark 4 com `bundle validate/deploy` e volume representativo
+- [ ] `.gitattributes` padronizando LF
+- **Acceptance criteria:** cada item só vira ✅ com execução comprovada e registrada em `docs/migration/EVIDENCE.md` ou no relatório de governança.
