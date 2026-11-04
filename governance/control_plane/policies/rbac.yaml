@@ -1,0 +1,102 @@
+# Política RBAC versionada (deny by default). Fonte humana: governance/access_control.md.
+# Mudanças aqui são mudanças de política: registre-as via PolicyStore (auditadas).
+version: 1
+
+# Ordem de sensibilidade; recurso sem classificação é tratado como "restricted" (fail-safe).
+classifications: [public, internal, confidential, restricted]
+
+# Prazo máximo (dias) de uma concessão temporária por classificação do ativo.
+max_grant_days:
+  public: 180
+  internal: 90
+  confidential: 30
+  restricted: 7
+
+review_period_days: 90      # revisão periódica de concessões ativas
+unused_grant_days: 30       # concessão sem uso por este prazo é privilégio excessivo
+min_justification_chars: 20
+
+# Ações que podem ser obtidas por concessão temporária (além do papel).
+grantable_actions: [data.read, data.read_unmasked, data.write]
+
+# Ações que NUNCA podem ser executadas por agente, mesmo agindo em nome de humano autorizado.
+agent_denied_actions:
+  - access.approve
+  - access.revoke
+  - policy.change
+  - ai.approve
+  - catalog.update
+  - data.read_unmasked
+  - data.write
+
+# Segregação de funções: um mesmo humano não pode acumular estes pares de papéis.
+sod_conflicts:
+  - [data_engineer, security_auditor]
+  - [data_owner, security_auditor]
+  - [data_steward, security_auditor]
+
+# `owner_scope: true` => só vale se o principal pertence ao time data_owner do recurso
+# ou é o data_steward do recurso.
+roles:
+  data_owner:
+    - {action: metadata.read, layers: ["*"], max_classification: restricted}
+    - {action: data.read, layers: [gold, product, silver], max_classification: restricted, owner_scope: true}
+    - {action: access.request, layers: ["*"], max_classification: restricted}
+    - {action: access.approve, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: access.revoke, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: catalog.update, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: ai.approve, layers: ["*"], max_classification: restricted}
+    - {action: incident.manage, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: finops.read, layers: ["*"], max_classification: restricted}
+  data_steward:
+    - {action: metadata.read, layers: ["*"], max_classification: restricted}
+    - {action: data.read, layers: ["*"], max_classification: confidential}
+    - {action: access.request, layers: ["*"], max_classification: restricted}
+    - {action: access.approve, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: access.revoke, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: catalog.update, layers: ["*"], max_classification: restricted, owner_scope: true}
+    - {action: incident.manage, layers: ["*"], max_classification: restricted}
+  data_engineer:
+    - {action: metadata.read, layers: ["*"], max_classification: confidential}
+    - {action: data.read, layers: [bronze, silver, gold, product], max_classification: confidential}
+    - {action: data.write, layers: [bronze, silver, gold], max_classification: confidential}
+    - {action: access.request, layers: ["*"], max_classification: restricted}
+    - {action: incident.manage, layers: ["*"], max_classification: confidential}
+  data_analyst:
+    - {action: metadata.read, layers: ["*"], max_classification: confidential}
+    - {action: data.read, layers: [gold, product], max_classification: internal}
+    - {action: access.request, layers: ["*"], max_classification: restricted}
+  ml_engineer:
+    - {action: metadata.read, layers: ["*"], max_classification: confidential}
+    - {action: data.read, layers: [gold, ml, product], max_classification: internal}
+    - {action: access.request, layers: ["*"], max_classification: restricted}
+  security_auditor:
+    - {action: metadata.read, layers: ["*"], max_classification: restricted}
+    - {action: audit.read, layers: ["*"], max_classification: restricted}
+    - {action: finops.read, layers: ["*"], max_classification: restricted}
+  agent_service_account:
+    # Sem privilégio próprio de dados; só metadados não sensíveis e leitura de saúde.
+    - {action: metadata.read, layers: ["*"], max_classification: internal}
+    - {action: monitoring.read, layers: ["*"], max_classification: internal}
+
+# Intenção para o Unity Catalog (insumo do relatório intended x declared do Terraform).
+# Grupos seguem terraform/modules/databricks/permissions. Catálogo: customer_intelligence.
+unity_catalog_intent:
+  catalog: customer_intelligence
+  schemas: [bronze, silver, gold, ml, monitoring]
+  groups:
+    data-engineers:
+      catalog: [USE_CATALOG]
+      schemas:
+        bronze: [USE_SCHEMA, CREATE_TABLE, MODIFY, SELECT]
+        silver: [USE_SCHEMA, CREATE_TABLE, MODIFY, SELECT]
+        gold: [USE_SCHEMA, CREATE_TABLE, MODIFY, SELECT]
+    data-analysts:
+      catalog: [USE_CATALOG]
+      schemas:
+        gold: [USE_SCHEMA, SELECT]
+    ml-engineers:
+      catalog: [USE_CATALOG]
+      schemas:
+        gold: [USE_SCHEMA, SELECT]
+        ml: [USE_SCHEMA, CREATE_TABLE, MODIFY, SELECT]

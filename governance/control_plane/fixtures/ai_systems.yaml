@@ -1,0 +1,87 @@
+# Inventário de sistemas de IA — FIXTURE fictícia (não representa produção).
+# Contrato tipado: governance/control_plane/ai_inventory/inventory.py (AISystem).
+# Integração com AegisLLM / ThemisAI / RiskCredit é por contrato (JsonAIInventoryAdapter), sem copiar código.
+systems:
+  - system_id: churn-model
+    version: "2.1"
+    system_type: predictive
+    purpose: "Prever risco de churn por cliente para priorizar retenção."
+    technical_owner: marcos.ml
+    business_owner: diego.owner
+    source_datasets: [customer-360, silver.crm_customer]
+    risk_class: limited
+    approval_status: APPROVED
+    review_date: "2027-02-01"
+    model_card:
+      intended_use: "Ranking de clientes para campanhas de retenção; não decide crédito."
+      limitations: "Treinado em dados sintéticos; sem validação com dados reais."
+      metrics: {note: "ver ml/churn (métricas medidas no repositório)"}
+    monitoring_evidence:
+      - {kind: drift_report, ref: "mlflow/", date: "2026-10-06"}
+
+  - system_id: credit-risk-scorer
+    version: "0.3"
+    system_type: predictive
+    purpose: "Pontuar risco de inadimplência de pagamentos (cenário financeiro fictício)."
+    technical_owner: marcos.ml
+    business_owner: diego.owner
+    source_datasets: [payments_settlement, risk]
+    risk_class: high
+    approval_status: PENDING
+    review_date: "2026-12-15"
+    model_card:
+      intended_use: "Apoio à decisão em simulação; nenhuma decisão automatizada sobre pessoas."
+      limitations: "Modelo de demonstração; sem avaliação de viés com dados reais."
+      metrics: {}
+    monitoring_evidence: []
+
+  - system_id: support-rag-assistant
+    version: "1.0"
+    system_type: generative
+    purpose: "Responder dúvidas de políticas internas com RAG local."
+    technical_owner: bruno.eng
+    business_owner: diego.owner
+    source_datasets: [silver.support_ticket]
+    risk_class: limited
+    approval_status: APPROVED
+    review_date: "2027-01-10"
+    model_card:
+      intended_use: "Perguntas e respostas sobre políticas; sem ações."
+      limitations: "Modelo pequeno local; respostas exigem checagem humana."
+      metrics: {note: "ver rag/evaluation (eval gate medido no repositório)"}
+    monitoring_evidence:
+      - {kind: rag_eval_gate, ref: "rag/evaluation/eval_gate.py", date: "2026-10-06"}
+    generative:
+      model: "Qwen2.5-0.5B-Instruct (local)"
+      provider: "local"
+      rag_sources: [silver.support_ticket]
+      authorized_tools: [search_documents]
+      data_classification_max: internal
+      prompt_retention_days: 30
+      leakage_controls: [pii_redaction, output_guard]
+      human_approval_process: "Respostas sensíveis passam por revisão humana antes de uso externo."
+
+  - system_id: fiscal-discrepancy-agent
+    version: "0.2"
+    system_type: generative
+    purpose: "Explicar discrepâncias fiscais e redigir recomendações (não certifica conformidade)."
+    technical_owner: bruno.eng
+    business_owner: diego.owner
+    source_datasets: [risk]
+    risk_class: high
+    approval_status: APPROVED
+    review_date: "2026-09-30"           # vencida em relação à data do cenário (2026-11-04)
+    model_card:
+      intended_use: "Rascunho de explicações para analistas fiscais."
+      limitations: "Sem autoridade para aprovar ou certificar; saída é recomendação."
+      metrics: {}
+    monitoring_evidence: []
+    generative:
+      model: "multi-provider (LLM Gateway)"
+      provider: "gateway"
+      rag_sources: [risk]
+      authorized_tools: [query_risk_summary]
+      data_classification_max: internal      # declarado MENOR que o real (risk é confidential): deve gerar achado
+      prompt_retention_days: 30
+      leakage_controls: [pii_redaction]
+      human_approval_process: "Analista fiscal revisa antes de qualquer uso."

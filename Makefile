@@ -93,3 +93,18 @@ migration-spark-image:    ## constrói a imagem Spark 3.5 + Delta 3.2 (JVM 17)
 migration-spark-test:     ## suíte completa com Spark/Delta reais dentro da imagem
 	docker run --rm -v "$(CURDIR):/work" -e RUN_DELTA_TESTS=1 argus-spark-delta:3.5 \
 	  python -m pytest tests/migration -q -rs
+
+# --- governance control plane (catálogo, RBAC, incidentes, lineage, FinOps, IA) -----------------
+.PHONY: governance-test governance-demo governance-kpis governance-terraform-diff
+
+governance-test:          ## suíte do control plane (offline, determinística)
+	python -m pytest tests/governance -q
+
+governance-demo:          ## cenário financeiro sintético + relatório + estado p/ o dashboard
+	python -m governance.control_plane demo --db-file data/governance/control_plane.db
+
+governance-kpis:          ## KPIs de governança (N/A quando não há dados)
+	python -m governance.control_plane kpis --month 2026-10
+
+governance-terraform-diff: ## privilégios pretendidos x declarados no Terraform (exit 2 se divergir)
+	python -m governance.control_plane terraform-diff

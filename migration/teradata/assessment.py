@@ -186,9 +186,9 @@ def write_reports(a: Assessment, out: Path) -> dict[str, Path]:
     out.mkdir(parents=True, exist_ok=True)
     paths = {"json": out / "assessment.json", "csv": out / "objects.csv",
              "html": out / "assessment.html"}
-    paths["json"].write_text(to_json(a), encoding="utf-8")
+    paths["json"].write_text(to_json(a), encoding="utf-8", newline="\n")
     paths["csv"].write_text(to_csv(a), encoding="utf-8", newline="")
-    paths["html"].write_text(to_html(a), encoding="utf-8")
+    paths["html"].write_text(to_html(a), encoding="utf-8", newline="\n")
     return paths
 
 

@@ -39,6 +39,10 @@ dependencies = [
 [project.optional-dependencies]
 pyspark = ["pyspark>=3.5", "delta-spark>=3.2"]
 migration = ["sqlglot>=26,<30", "pyyaml>=6.0"]
+# Dashboard Streamlit (já usado por dashboard/app.py; faltava declarar) — inclui as páginas de governança.
+dashboard = ["streamlit>=1.30", "duckdb>=1.0"]
+# Provedor opcional do catálogo (Unity Catalog via SDK oficial); nunca exigido na execução local.
+governance-unity = ["databricks-sdk>=0.30"]
 teradata = ["teradatasql>=20,<21"]
 dbt = ["dbt-core>=1.8", "dbt-snowflake>=1.8", "dbt-databricks>=1.8"]
 docs-pdf = ["reportlab>=4.2"]
@@ -95,3 +99,4 @@ markers = [
 # Domínio migration/teradata (Teradata -> Databricks). Ver migration/README.md.
 [project.scripts]
 argus-migrate = "migration.teradata.cli:main"
+argus-gov = "governance.control_plane.cli:main"

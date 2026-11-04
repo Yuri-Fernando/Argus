@@ -3,11 +3,12 @@
 ### Python · Databricks · Snowflake · dbt · MLflow · LangGraph · Agno · MCP · RAG (Hybrid Search + CRAG) · Kubernetes · Terraform
 
 [![ci](https://github.com/Yuri-Fernando/Argus/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuri-Fernando/Argus/actions/workflows/ci.yml)
-![tests](https://img.shields.io/badge/pytest-134%20passed%20%2F%201%20skipped-0a8a0a)
+![tests](https://img.shields.io/badge/pytest-306%20passed%20%2F%209%20skipped-0a8a0a)
 ![mdm](https://img.shields.io/badge/MDM%20false--merge-2.76%25-2a78d6)
 ![pipeline](https://img.shields.io/badge/pipeline-10.835%20rec%2Fs-c8742a)
 ![migration](https://img.shields.io/badge/migration%20(Spark%2FDelta%20real)-59%20passed-0a8a0a)
-![versão](https://img.shields.io/badge/vers%C3%A3o-v2.11.0-4a5563) ![license](https://img.shields.io/badge/license-MIT-4a5563)
+![governance](https://img.shields.io/badge/governance%20control%20plane-121%20passed-0a8a0a)
+![versão](https://img.shields.io/badge/vers%C3%A3o-v2.12.0-4a5563) ![license](https://img.shields.io/badge/license-MIT-4a5563)
 
 🇺🇸 Read in English: [README-en.md](README-en.md)
 
@@ -15,11 +16,16 @@
 
 ## Status
 
-🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, com 134 testes passando
-(`pytest`) e CI verde. Deploy em nuvem real (Azure, Databricks, Snowflake, Power BI) ainda não foi
+🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, com 306 testes passando
+(`pytest`, 9 pulados) e CI verde. Deploy em nuvem real (Azure, Databricks, Snowflake, Power BI) ainda não foi
 executado — por decisão deliberada de não gerar custo de nuvem sem aprovação explícita do usuário.
 
-**Novo na v2.11.0:** domínio `migration/teradata/` de modernização Teradata → Databricks (contrato de dados,
+**Novo na v2.12.0:** camada **Operational Data & AI Governance** (`governance/control_plane/`): catálogo com Owner/Steward,
+RBAC com ciclo de vida de acessos, SLAs e incidentes de qualidade, lineage com análise de impacto, FinOps sintético,
+inventário de IA, KPIs, auditoria com hash encadeado e 7 páginas no dashboard — 121 testes, 100% offline e sem custo.
+Ver [seção dedicada](#️-operational-data--ai-governance-v2120).
+
+**v2.11.0:** domínio `migration/teradata/` de modernização Teradata → Databricks (contrato de dados,
 CDC por posição de commit, reconciliação com gate, conversor SQL, assessment e CLI), com 59 testes
 passando em container com Spark/Delta reais. Teradata e workspace Databricks reais **não** foram
 usados. Ver [seção dedicada](#-modernização-de-data-warehouse-legado-teradata--databricks-v2110).
@@ -305,7 +311,7 @@ de auditoria de outubro/2026 (Hybrid Search/CRAG, governança de MDM, engenharia
 
 | Métrica | Valor |
 |---|---|
-| **Suíte de testes completa (`pytest`)** | **134 passed, 1 skipped** (skip pré-existente: `test_gold_snowflake_parity.py`, exige credenciais Databricks/Snowflake reais) |
+| **Suíte de testes completa (`pytest`)** | **306 passed, 9 skipped** (1 skip pré-existente: `test_gold_snowflake_parity.py`, exige credenciais Databricks/Snowflake reais; 8 de Spark/Delta, opt-in com `RUN_DELTA_TESTS=1`) |
 | Qualidade de dado — score geral da plataforma | 99,83% |
 | Qualidade de dado — domínio fiscal isolado | 99,64%, com 10/10 discrepâncias injetadas corretamente quarentenadas |
 | MDM / Entity Resolution (pareamento) | Recall 1,0000 · Precision 0,9687 · F1 0,9841 contra benchmark com ground truth conhecido |
@@ -417,7 +423,7 @@ lineage e governança, mas processamento só local (pandas/Parquet) e `databrick
 
 | Área | Implementação | Teste |
 |---|---|---|
-| **Contrato de dados** (`contracts.py`) | Schema tipado (DECIMAL/TIMESTAMP/CHAR/inteiros), NULL por operação, domínio e mínimo; sem arredondamento silencioso; drift aditivo × breaking | `test_contracts.py` |
+| **Contrato de dados** (`contracts.py`) | Schema tipado (DECIMAL/TIMESTAMP/CHAR/inteiros), NULL por operação, domínio e mínimo; sem arredondamento silencioso; drift aditivo × breaking | `test_migration_contracts.py` |
 | **Manifestos** (`extraction/manifest.py`) | Linhas, bytes e sha256 por arquivo + `source_watermark` do snapshot; arquivo truncado/adulterado/ausente falha o batch antes de escrever | `test_manifest_reconciliation.py` |
 | **CDC** (`model.py`, engines) | Ordem por `commit_seq` (posição de commit), não por `event_ts`; eventos já cobertos pelo snapshot não são reaplicados; tombstones; idempotência por `event_id`; colisão de payload falha o batch | `test_cdc_sqlite.py` |
 | **Gaps, checkpoint, auditoria** | Detecção de buracos de sequência (`fail` ou `record`), checkpoint contíguo, chegada tardia resolve o gap, trilha `audit_log`, reconstrução da Silver a partir do Bronze | `test_cdc_sqlite.py` |
@@ -486,6 +492,101 @@ make migration-spark-image && make migration-spark-test     # Spark/Delta reais 
 
 ---
 
+## 🛡️ Operational Data & AI Governance (v2.12.0)
+
+Camada operacional **Argus Governance Control Plane** (`governance/control_plane/`): transforma políticas que antes
+eram só documento em controles **verificáveis** e liga peças que o Argus já tinha (contratos, qualidade, lineage,
+Terraform) em uma única execução local, offline e sem custo. Nada do que existia foi reescrito: o motor de qualidade,
+os contratos, o emissor OpenLineage e `lakehouse/run_pipeline.py` continuam iguais. Decisões em
+[ADR-028](docs/decisions/ADR-028-governance-control-plane.md); auditoria do que já existia em
+[docs/governance/AUDITORIA_REUSO.md](docs/governance/AUDITORIA_REUSO.md); guia do módulo em
+[governance/control_plane/README.md](governance/control_plane/README.md).
+
+### Origem
+
+Uma revisão do repositório (antes de escrever código) classificou cada capacidade em implementada e testada,
+parcial, apenas documentada, placeholder ou ausente. Três conclusões definiram o trabalho: (1) qualidade, contratos
+e lineage já existiam e foram **reutilizados**; (2) o recurso MCP de catálogo era placeholder (devolvia catálogo vazio
+fixo) e as políticas de acesso eram só Markdown; (3) faltavam ciclo de vida de acessos, incidentes, análise de impacto,
+FinOps, inventário de IA e KPIs. O plano completo que guiou a evolução está descrito no ADR-028.
+
+### O que foi feito (v2.12.0)
+
+| Módulo | Implementação | Teste |
+|---|---|---|
+| **Catálogo operacional** (`catalog/`) | Descoberta automática de 16 ativos a partir dos contratos existentes (Silver + 4 Data Products + referências de lineage); Owner, Steward, responsável técnico, classificação, retenção, SLA, estado `GOVERNED`/`PENDING`/`UNOWNED`; registro, atualização autorizada, busca, filtro e validação; pendências reais reportadas | `test_gov_catalog.py` |
+| **Provedores** | `LocalCatalogProvider` (padrão, offline); `UnityCatalogProvider` e `OpenMetadataProvider` (opcionais, somente leitura, paginação completa, desabilitados sem configuração; **indisponível nunca vira "catálogo vazio"**) | `test_gov_catalog.py` (cliente falso) |
+| **RBAC + ciclo de vida de acessos** (`access/`) | Matriz de 7 papéis, deny by default, recurso + ação + contexto; solicitação com justificativa, prazo por classificação, aprovação no escopo do ativo, concessão com expiração, revogação, revisão periódica, privilégios excessivos, segregação de funções | `test_gov_audit_security.py`, `test_gov_access_lifecycle.py` |
+| **Segurança** (`security.py`) | Contexto de autenticação assinado (HMAC) emitido no servidor; papel forjado ou contexto adulterado é rejeitado; agente herda a interseção com o humano que representa e **nunca** aprova, revoga, altera política ou catálogo | `test_gov_audit_security.py` |
+| **Auditoria** (`audit.py`) | Eventos estruturados com correlation ID, redação de segredos/CPF/e-mail e **hash encadeado** (detecta adulteração, não afirma imutabilidade) | `test_gov_audit_security.py` |
+| **Qualidade, SLA e incidentes** (`quality/`) | Camada sobre o validador existente: completude, unicidade, freshness, SLI/SLO com janela e denominador; incidentes `DETECTED → TRIAGED → ASSIGNED → MITIGATING → RESOLVED → CLOSED`, reabertura documentada, escalonamento; integra `dq_report.json` do pipeline | `test_gov_quality_incidents.py` |
+| **Lineage e impacto** (`lineage/`) | Indexador sobre os eventos OpenLineage existentes + contratos: arestas `observed`/`declared`/`unknown` (a inferência por coluna de mesmo nome aparece só no impacto, como `likely`); upstream/downstream; impacto de mudar uma coluna (`likely` × `possible`), processos, produtos e sistemas de IA afetados; Mermaid | `test_gov_lineage_finops_ai.py` |
+| **FinOps / showback** (`finops/`) | Billing sintético + contrato para fonte real; custo observado × estimado × compartilhado × não alocado; rateio proporcional; reconciliação `total = alocado + não alocado`; alertas de orçamento; oportunidades sem inventar economia | `test_gov_lineage_finops_ai.py` |
+| **Inventário de IA** (`ai_inventory/`) | Sistemas preditivos e generativos com Model Card, risco, fontes de RAG, ferramentas, retenção, controles; validação contra o catálogo; aprovação **só humana**; adaptador por contrato para AegisLLM/ThemisAI/RiskCredit | `test_gov_lineage_finops_ai.py` |
+| **KPIs e dashboard** | 13 KPIs com numerador, denominador, janela e origem (`N/A` sem dados); 7 páginas novas no Streamlit existente | `test_gov_terraform_kpis_cli.py`, `test_gov_dashboard.py` |
+| **Terraform × intenção** (`access/terraform_diff.py`) | Compara o que `rbac.yaml` pretende com o que o Terraform do Databricks **declara** | `test_gov_terraform_kpis_cli.py` |
+| **MCP** (`mcp/resources/catalog.py`) | Corrigido: devolve `status` explícito (`NOT_CONFIGURED`/`UNAVAILABLE`/`OK`) em vez de catálogo vazio; módulo voltou a ser importável | `test_gov_catalog.py` |
+| **CLI, CI e demo** | `argus-gov` (`demo`, `catalog`, `impact`, `terraform-diff`, `finops`, `kpis`, `audit-verify`); workflow `governance.yml`; cenário integrado com relatório reproduzível | `test_gov_scenario_e2e.py` |
+
+### Cenário integrado (plataforma financeira fictícia, dados 100% sintéticos)
+
+`python -m governance.control_plane demo` executa 13 passos: registra o Data Product `payments_settlement`, associa
+Owner/Steward, classifica, aplica contrato/SLA, registra pipeline e lineage, valida uma carga saudável, **provoca uma falha
+controlada** (chaves nulas e duplicadas + dado velho), abre incidentes com impacto downstream e ação corretiva, bloqueia um
+acesso indevido, aprova um acesso legítimo com expiração, registra custo sintético, vincula um modelo de IA e gera o
+[relatório consolidado de auditoria](governance/control_plane/reports/demo_audit_report.md). A execução é determinística
+(relógio, IDs e chave fixos), então o relatório versionado é **reproduzível byte a byte** e o CI falha se divergir.
+
+### Achados reais (não plantados)
+
+1. **`mcp/resources/catalog.py` era placeholder e nem importava fora do servidor MCP**: o import de `FastMCP` era
+   sombreado pelo pacote local `mcp/`, e sem conexão devolvia `{"schemas": {}}` como se fosse um catálogo vazio válido.
+2. **O Terraform concede `SELECT` no catálogo inteiro ao grupo `data-analysts`**, mas `governance/access_control.md` diz que
+   analistas consultam só Gold: privilégios além da intenção em `bronze`, `silver`, `ml` e `monitoring`. Também há
+   `data-engineers` com escrita em `ml`/`monitoring` e `ml-engineers` sem `CREATE_TABLE`/`MODIFY` em `ml`. É o que o código
+   declara; nenhum `terraform apply` foi executado.
+3. **Lacunas de governança reais**: 7 dos 16 ativos descobertos não têm Data Owner (são citados como `upstream` sem
+   contrato) e só 4 têm Steward. O catálogo reporta isso como pendência em vez de preencher.
+4. **`dashboard/app.py` usa `streamlit` e `duckdb` sem declará-los no `pyproject.toml`**: foi adicionado o extra `dashboard`
+   (`pip install -e ".[dev,dashboard]"`).
+
+### Resultados medidos
+
+| O quê | Resultado | Como foi medido |
+|---|---|---|
+| Testes do control plane | **121 passaram**, 0 pulados | `pytest tests/governance` (unitários, integração, segurança, contratos, e2e, dashboard) |
+| Dashboard | 7 páginas renderizam sem exceção | Streamlit `AppTest` |
+| Suíte completa do repositório | 306 passaram, 9 pulados (8 de Spark/Delta opt-in + 1 pré-existente), 0 falhas | `pytest tests` (inclui o pipeline anterior) |
+| Cenário integrado | 13 passos; 38 eventos auditados; cadeia de hash íntegra; 7 decisões negadas e 12 permitidas | `argus-gov demo` |
+| Reconciliação de custos | `total = alocado + não alocado` exata (Decimal) | `test_cost_reconciliation_is_exact_and_deterministic` |
+| Terraform × intenção | não alinhado (excesso em 3 grupos) | `argus-gov terraform-diff` (exit 2) |
+
+Custos são **sintéticos** (fixture + tabela de preços de premissa) e a autorização é **simulação local determinística**.
+
+### Estado: implementado × executado × planejado
+
+| Capacidade | Implementado | Executado e testado | Planejado |
+|---|:-:|:-:|:-:|
+| Catálogo local, RBAC, ciclo de acessos, auditoria, incidentes, lineage, FinOps, IA, KPIs, dashboard | ✅ | ✅ offline | |
+| `UnityCatalogProvider`, `OpenMetadataProvider` | ✅ | ✅ só com cliente falso | execução contra workspace/servidor reais |
+| Enforcement de RBAC no Unity Catalog/Snowflake | — | ❌ (simulação local) | aplicar `rbac.yaml` via IaC e medir |
+| Billing real (Databricks `system.billing`) | contrato | ❌ | adaptador real quando houver ambiente autorizado |
+| Integração com AegisLLM/ThemisAI/RiskCredit | contrato + importação JSON | ✅ com JSON de teste | quando acrescentar valor comprovável |
+| Workflow `governance.yml` | ✅ | ❌ ainda não rodou no GitHub | |
+
+### Como rodar (sem custo, tudo local)
+
+```bash
+pip install -e ".[dev,dashboard]"
+make governance-test                 # suíte do control plane
+make governance-demo                 # cenário + relatório + estado para o dashboard
+streamlit run dashboard/app.py       # páginas 7 a 13 (Governance Overview ... AI Governance)
+python -m governance.control_plane catalog pending
+python -m governance.control_plane terraform-diff
+```
+
+---
+
 ## 🔭 Visão de Longo Prazo
 
 ```text
@@ -538,6 +639,7 @@ Google ADK adapter, Argo CD/EKS ao vivo, incremental dbt/SCD2 no Gold.
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| [2.12.0](CHANGELOG.md) | 2026-11-04 | Governance Control Plane: catálogo operacional, RBAC e ciclo de vida de acessos, SLAs e incidentes, lineage com impacto, FinOps sintético, inventário de IA, KPIs, auditoria com hash encadeado, dashboard de governança; correção do recurso MCP de catálogo; relatório Terraform × intenção. 121 testes do módulo; suíte completa 306 passed/9 skipped (ADR-028). |
 | [2.11.0](CHANGELOG.md) | 2026-10-21 | Domínio Teradata → Databricks: contrato de dados, manifestos, CDC por `commit_seq`, engines SQLite e Spark/Delta, reconciliação com gate, conversor SQL, assessment, CLI, governança UC, bundle Databricks, CI. 59 testes com Spark/Delta reais (ADR-027). |
 | [2.10.0](CHANGELOG.md) | 2026-10-06 | Data contracts, CDC, lineage (OpenLineage-shaped), schema registry, feature store, benchmark real (10.835,6 rec/s). 134 passed/1 skipped. |
 | [2.9.0](CHANGELOG.md) | 2026-10-06 | MDM Governance: steward, review queue, merge/unmerge, remediação, false-merge-rate 2,76%. 98 passed/1 skipped. |
@@ -587,7 +689,7 @@ cd Argus
 cp .env.example .env
 make up        # docker-compose: MinIO, Postgres, MLflow, GX
 make seed      # gera os datasets sintéticos e tenta baixar o Olist
-make test      # testes de unidade e dados — 134 passed, 1 skipped
+make test      # suíte completa — 306 passed, 9 skipped
 python -m benchmarks.run_pipeline_benchmark   # benchmark real do pipeline
 ```
 
@@ -610,11 +712,12 @@ benchmarks/         run_pipeline_benchmark.py + pipeline.md (10.835,6 rec/s, med
 data/               Geradores sintéticos + documentos (RAG)
 data-platform/     [v2] data-products/ — contratos de Data Product (Data Mesh, RFC-001)
 data_quality/       Engine de regras + quarentena + contracts/ (schema/SLA por dataset, novo)
-dashboard/          Dashboard Streamlit
+dashboard/          Dashboard Streamlit (6 páginas de dados + 7 de governança em governance_pages.py)
 databricks/         [v2.11] Asset Bundle + job de migração (escritos, não implantados)
 dbt/                Semantic layer (dbt/MetricFlow)
 docs/decisions/     ADRs — 26 Architecture Decision Records
-governance/         LGPD, segurança de IA, políticas
+governance/         LGPD, segurança de IA, políticas + control_plane/ [v2.12] (catálogo, RBAC, incidentes,
+                    lineage/impacto, FinOps, inventário de IA, KPIs, auditoria; python -m governance.control_plane)
 ingestion/          Ingestão + cdc/ (snapshot-diff, novo)
 k8s/                Manifests Kubernetes
 lakehouse/          Pipeline Bronze → Silver + lineage/ (OpenLineage-shaped) + schema_registry/ (novo)
@@ -634,7 +737,8 @@ services/          [v2] Serviços de domínio DDD: inference-service (Python, �
                     customer-service (Java/Spring, ✅ compila e testa)
 snowflake/          DDL, semantic views, local runner (DuckDB)
 terraform/          IaC — Azure/Databricks/Snowflake (v1) + AWS modules EKS/MSK (v2, referência)
-tests/              Pirâmide de testes (unit/integration/data/ml/ai) + bdd/ (behave) — 134 passed/1 skipped;
+tests/              Pirâmide de testes (unit/integration/data/ml/ai) + bdd/ (behave) — suíte completa 306 passed/9 skipped;
+                    governance/ — 121 passed (control plane + dashboard AppTest);
                     migration/ — 51 offline + 8 Spark/Delta reais (59 passed no container)
 docs/system-design/ [v2] 15 docs de system design
 docs/c4/           [v2] C4 model (Mermaid)
@@ -655,7 +759,11 @@ docs/standards/    [v2] padrões de código / API / observabilidade
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
 | [BUILD_LOG.md](BUILD_LOG.md) | Log vivo de implementação — fonte de verdade entre releases |
 | [DATA_MODEL.md](DATA_MODEL.md) | Datasets, schemas, modelo dimensional |
-| [docs/decisions/](docs/decisions/) | ADRs — 27 decisões de arquitetura documentadas |
+| [docs/decisions/](docs/decisions/) | ADRs — 28 decisões de arquitetura documentadas |
+| [docs/decisions/ADR-028-governance-control-plane.md](docs/decisions/ADR-028-governance-control-plane.md) | Governance Control Plane: decisões, consequências e limites |
+| [docs/governance/AUDITORIA_REUSO.md](docs/governance/AUDITORIA_REUSO.md) | Auditoria do que já existia (5 categorias) e achados |
+| [governance/control_plane/README.md](governance/control_plane/README.md) | Guia do control plane: uso, módulos, o que é real × não executado |
+| [governance/control_plane/reports/demo_audit_report.md](governance/control_plane/reports/demo_audit_report.md) | Relatório consolidado de auditoria do cenário integrado (reproduzível) |
 | [docs/decisions/ADR-027-teradata-modernization.md](docs/decisions/ADR-027-teradata-modernization.md) | Domínio Teradata → Databricks: decisões, consequências e limites |
 | [migration/README.md](migration/README.md) | Guia do domínio de migração: estado, uso, layout |
 | [docs/migration/AVALIACAO_POC.md](docs/migration/AVALIACAO_POC.md) | Avaliação do material de partida e 12 defeitos corrigidos |
@@ -696,17 +804,26 @@ docs/standards/    [v2] padrões de código / API / observabilidade
   mas nunca foram executados contra os sistemas reais;
 - O engine Delta está correto, mas não otimizado para batches pequenos (~220 s para 4 batches de ~35
   eventos no container); o throughput de ~3.800 eventos/s é do engine SQLite com dados sintéticos;
-- A estimativa de esforço do assessment (horas por status) é heurística de planejamento, não medição.
+- A estimativa de esforço do assessment (horas por status) é heurística de planejamento, não medição;
+- **Governança (v2.12.0):** a autorização é uma simulação local determinística: não há enforcement no Unity Catalog/Snowflake,
+  e o relatório Terraform × intenção compara com o que o código **declara** (nada foi aplicado). `UnityCatalogProvider` e
+  `OpenMetadataProvider` foram testados só com clientes falsos, nunca contra um workspace/servidor reais. Custos de FinOps são
+  sintéticos. A auditoria com hash encadeado detecta adulteração, não a impede (ancore o hash da ponta fora do banco). Nenhuma
+  aresta de lineage `inferred` é materializada hoje. O workflow `governance.yml` ainda não rodou no GitHub. Conformidade
+  (LGPD/BACEN) aparece como mapeamento de controles, não certificação;
+- `ruff check .` na raiz acusa 23 achados pré-existentes em módulos fora de governança/migração (ex.: `snowflake/local_runner.py`,
+  `rag/evaluation/`); o código novo passa limpo nos workflows próprios.
 
 ---
 
 ## Status
 
-🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, 134 testes passando
-(`pytest`), CI verde com eval gate de qualidade de RAG. Deploy em nuvem real (Azure, Databricks,
+🟡 **Em desenvolvimento** — pipeline completo e funcional em ambiente local, 306 testes passando
+(`pytest`, 9 pulados), CI verde com eval gate de qualidade de RAG. Deploy em nuvem real (Azure, Databricks,
 Snowflake, Power BI) ainda não executado, por decisão deliberada de não gerar custo de nuvem sem
 aprovação explícita. Domínio de migração Teradata → Databricks (v2.11.0) validado com Spark/Delta reais
-em container local (59 testes); Teradata e Databricks reais não foram usados.
+em container local (59 testes); Teradata e Databricks reais não foram usados. Governance Control Plane (v2.12.0)
+validado offline (121 testes, cenário integrado reproduzível); nenhum Unity Catalog/Snowflake/OpenMetadata real consultado.
 
 ---
 

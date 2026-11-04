@@ -1,0 +1,34 @@
+# Política de qualidade operacional (SLA/SLO/escalonamento). O motor de regras continua sendo o
+# data_quality/ existente; aqui só se define COMO resultados viram SLI, SLO e incidentes.
+version: 1
+
+defaults:
+  # severidade do incidente por tipo de verificação
+  severity:
+    contract: critical        # violação "breaking" do contrato de dados
+    completeness: high
+    uniqueness: high
+    freshness: high
+    dq_hard: high             # regra "hard" do relatório do DQEngine
+    dq_soft: medium
+  # minutos sem atribuição (ASSIGNED) antes de escalar o incidente ao Owner
+  escalation_minutes:
+    critical: 30
+    high: 120
+    medium: 480
+    low: 1440
+  slo:
+    target: 0.99              # SLI = verificações aprovadas / verificações executadas
+    window_days: 30
+
+datasets:
+  silver.payment_finance:
+    freshness_column: settled_at
+    freshness_max_hours: 24
+    completeness_min: 0.99
+    uniqueness_key: payment_id
+  payments_settlement:
+    freshness_column: settled_at
+    freshness_max_hours: 24
+    completeness_min: 0.99
+    uniqueness_key: payment_id

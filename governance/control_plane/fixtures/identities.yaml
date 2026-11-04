@@ -1,0 +1,12 @@
+# Identidades FICTÍCIAS de teste/demonstração (nenhuma pessoa ou empresa real).
+# Em produção o contexto de autenticação vem de um IdP (OIDC/SAML), não deste arquivo.
+identities:
+  - {id: ana.analista,  kind: human, roles: [data_analyst],   teams: [finance-analytics]}
+  - {id: bruno.eng,     kind: human, roles: [data_engineer],  teams: [data-platform]}
+  - {id: carla.steward, kind: human, roles: [data_steward],   teams: [finance-data@argus]}
+  - {id: diego.owner,   kind: human, roles: [data_owner],     teams: [finance-data@argus, risk-domain-team]}
+  - {id: elisa.auditoria, kind: human, roles: [security_auditor], teams: [security]}
+  - {id: marcos.ml,     kind: human, roles: [ml_engineer],    teams: [ml-platform]}
+  - {id: rui.sales,     kind: human, roles: [data_owner],     teams: [sales-domain-team]}
+  - {id: agente.monitor, kind: agent, roles: [agent_service_account]}
+  - {id: agente.copiloto, kind: agent, roles: [agent_service_account]}

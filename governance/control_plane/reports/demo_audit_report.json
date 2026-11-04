@@ -1,0 +1,618 @@
+{
+  "audit": {
+    "events": 38,
+    "first_broken_seq": null,
+    "head": "2a54a9ffc432ef7b1a47b9dbd0b2c488e06b45a4f208a91683e4ccf91515aab9",
+    "ok": true
+  },
+  "authorization_decisions": {
+    "allow": 12,
+    "deny": 7
+  },
+  "controls_that_acted": {
+    "agent_denied_action": 2,
+    "agent_role_limit": 0,
+    "decision_blocked": 1,
+    "deny_by_default": 3,
+    "grants_expired": 1,
+    "incidents_detected": 4,
+    "incidents_escalated": 3,
+    "invalid_context": 1
+  },
+  "finished_at": "2026-11-12T14:35:00Z",
+  "kpis": [
+    {
+      "denominator": 17,
+      "kpi_id": "owner_coverage",
+      "name": "Ativos com Data Owner",
+      "note": "",
+      "numerator": 10,
+      "source": "catalog.list_assets (todos os ativos, inclusive referenciados)",
+      "status": "OK",
+      "unit": "%",
+      "value": 58.8,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 17,
+      "kpi_id": "steward_coverage",
+      "name": "Ativos com Data Steward",
+      "note": "",
+      "numerator": 5,
+      "source": "catalog.list_assets",
+      "status": "OK",
+      "unit": "%",
+      "value": 29.4,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 17,
+      "kpi_id": "classification_coverage",
+      "name": "Ativos com classificação de sensibilidade",
+      "note": "",
+      "numerator": 8,
+      "source": "catalog.list_assets",
+      "status": "OK",
+      "unit": "%",
+      "value": 47.1,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 17,
+      "kpi_id": "contract_coverage",
+      "name": "Ativos com contrato de dados",
+      "note": "",
+      "numerator": 10,
+      "source": "contratos em data_quality/ e data-platform/ (referências sem contrato contam no denominador)",
+      "status": "OK",
+      "unit": "%",
+      "value": 58.8,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 10,
+      "kpi_id": "lineage_coverage",
+      "name": "Ativos catalogados com lineage (qualquer proveniência)",
+      "note": "",
+      "numerator": 6,
+      "source": "LineageGraph (observed+declared+inferred+unknown)",
+      "status": "OK",
+      "unit": "%",
+      "value": 60.0,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 10,
+      "kpi_id": "lineage_observed_coverage",
+      "name": "Ativos catalogados com lineage OBSERVADO",
+      "note": "",
+      "numerator": 2,
+      "source": "eventos OpenLineage emitidos pelo pipeline",
+      "status": "OK",
+      "unit": "%",
+      "value": 20.0,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 4,
+      "kpi_id": "open_incidents",
+      "name": "Incidentes de qualidade abertos",
+      "note": "",
+      "numerator": 3,
+      "source": "incidents (status != CLOSED)",
+      "status": "OK",
+      "unit": "count",
+      "value": 3,
+      "window": "30 dias"
+    },
+    {
+      "denominator": 4,
+      "kpi_id": "mttr",
+      "name": "Tempo médio de resolução (MTTR)",
+      "note": "",
+      "numerator": 1,
+      "source": "incidents (detected_at -> resolved_at)",
+      "status": "OK",
+      "unit": "min",
+      "value": 90.0,
+      "window": "30 dias"
+    },
+    {
+      "denominator": 1,
+      "kpi_id": "sla_violations",
+      "name": "Datasets com SLO de qualidade violado",
+      "note": "",
+      "numerator": 1,
+      "source": "quality_observations (SLI = aprovadas/executadas vs alvo da política)",
+      "status": "OK",
+      "unit": "datasets",
+      "value": 1,
+      "window": "30 dias"
+    },
+    {
+      "denominator": 1,
+      "kpi_id": "access_attention",
+      "name": "Acessos expirados, em revisão vencida ou solicitações pendentes",
+      "note": "",
+      "numerator": 1,
+      "source": "access_grants + access_requests",
+      "status": "OK",
+      "unit": "count",
+      "value": 1,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": null,
+      "kpi_id": "cost_per_data_product",
+      "name": "Custo SINTÉTICO por Data Product (observado+estimado)",
+      "note": "valores sintéticos; não são gasto real",
+      "numerator": null,
+      "source": "finops:synthetic-billing-fixture",
+      "status": "OK",
+      "unit": "USD (sintético)",
+      "value": {
+        "churn-scores": "7.3620",
+        "customer-360": "87.2064",
+        "payments_settlement": "24.3807",
+        "revenue": "53.2620",
+        "risk": "26.9730"
+      },
+      "window": "2026-10"
+    },
+    {
+      "denominator": 5,
+      "kpi_id": "ai_inventory_coverage",
+      "name": "Data Products com consumidor de IA inventariado",
+      "note": "",
+      "numerator": 3,
+      "source": "ai_inventory",
+      "status": "OK",
+      "unit": "%",
+      "value": 60.0,
+      "window": "estado atual do catálogo"
+    },
+    {
+      "denominator": 4,
+      "kpi_id": "ai_review_overdue",
+      "name": "Modelos com revisão vencida",
+      "note": "",
+      "numerator": 1,
+      "source": "ai_inventory.review_date",
+      "status": "OK",
+      "unit": "%",
+      "value": 25.0,
+      "window": "estado atual do catálogo"
+    }
+  ],
+  "limits": [
+    "Autorização é simulação local determinística; não há enforcement no Unity Catalog/Snowflake aqui.",
+    "O hash encadeado detecta adulteração do histórico, não a impede; ancore o hash da ponta externamente.",
+    "Custos são sintéticos (fixture + tabela de preços de premissa), não gasto real.",
+    "Nenhum Databricks/Unity Catalog/OpenMetadata real foi consultado.",
+    "Conformidade (LGPD/BACEN) aqui é mapeamento de controles e evidências, não certificação."
+  ],
+  "lineage_coverage": {
+    "catalogued_assets": 10,
+    "edges": {
+      "declared": 3,
+      "inferred": 0,
+      "observed": 2,
+      "unknown": 8
+    },
+    "with_any_lineage": 6,
+    "with_observed_lineage": 2
+  },
+  "scenario": "plataforma financeira fictícia (dados 100% sintéticos)",
+  "started_at": "2026-11-04T09:00:00Z",
+  "steps": [
+    {
+      "controls": [
+        "autorização catalog.update com escopo do dono",
+        "validação de metadados",
+        "auditoria"
+      ],
+      "evidence": {
+        "asset_id": "payments_settlement",
+        "missing": [
+          "data_steward",
+          "classification"
+        ],
+        "state": "PENDING"
+      },
+      "result": "registrado com estado PENDING; pendências: ['data_steward', 'classification']",
+      "step": 1,
+      "title": "Registrar Data Product financeiro no catálogo"
+    },
+    {
+      "controls": [
+        "owner obrigatório (sem owner = UNOWNED)",
+        "steward nomeado"
+      ],
+      "evidence": {
+        "data_owner": "finance-data@argus",
+        "data_steward": "carla.steward",
+        "state": "PENDING",
+        "still_missing": [
+          "classification"
+        ]
+      },
+      "result": "Owner=finance-data@argus, Steward=carla.steward; estado PENDING",
+      "step": 2,
+      "title": "Associar Owner e Steward"
+    },
+    {
+      "controls": [
+        "classificação obrigatória para GOVERNED",
+        "retenção declarada"
+      ],
+      "evidence": {
+        "classification": "confidential",
+        "state": "GOVERNED"
+      },
+      "result": "classificado como confidential; estado GOVERNED",
+      "step": 3,
+      "title": "Aplicar classificação de sensibilidade"
+    },
+    {
+      "controls": [
+        "contrato data_quality/contracts/payment_finance.yaml (reutilizado)",
+        "SLA de freshness/completude/unicidade"
+      ],
+      "evidence": {
+        "contract": "payment_finance",
+        "max_null_rate": {
+          "payment_id": 0.0
+        },
+        "min_rows": 5000,
+        "sla": {
+          "completeness_min": 0.99,
+          "freshness_column": "settled_at",
+          "freshness_max_hours": 24,
+          "uniqueness_key": "payment_id"
+        }
+      },
+      "result": "contrato v1 (min_rows=5000); SLA freshness 24h, completude >= 0.99, chave única payment_id",
+      "step": 4,
+      "title": "Definir contrato e SLA"
+    },
+    {
+      "controls": [
+        "eventos OpenLineage do LineageEmitter existente",
+        "arestas OBSERVED x DECLARED x INFERRED x UNKNOWN"
+      ],
+      "evidence": {
+        "edges": {
+          "bronze.payment_finance->silver.payment_finance": "observed",
+          "payments_settlement->risk": "declared",
+          "silver.payment_finance->payments_settlement": "observed"
+        },
+        "jobs": [
+          "bronze_ingest",
+          "gold_build.payments_settlement",
+          "silver_build.payment_finance"
+        ]
+      },
+      "result": "3 arestas ligadas ao fluxo de pagamentos; proveniência explícita em cada uma",
+      "step": 5,
+      "title": "Registrar pipeline e linhagem"
+    },
+    {
+      "controls": [
+        "validate_contract (existente)",
+        "completude, unicidade, freshness",
+        "SLI com janela e denominador"
+      ],
+      "evidence": {
+        "observations": {
+          "completeness": true,
+          "contract": true,
+          "freshness": true,
+          "uniqueness": true
+        },
+        "sli": {
+          "dataset": "silver.payment_finance",
+          "denominator": 4,
+          "numerator": 4,
+          "status": "OK",
+          "target": 0.99,
+          "value": 1.0,
+          "window_days": 30
+        }
+      },
+      "result": "4/4 verificações aprovadas; incidentes abertos: 0",
+      "step": 6,
+      "title": "Executar ingestão e validação (carga saudável)"
+    },
+    {
+      "controls": [
+        "mesmas regras e SLAs da carga saudável"
+      ],
+      "evidence": {
+        "violations": [
+          {
+            "rule": "contract",
+            "severity": "critical",
+            "threshold": 0,
+            "value": 1
+          },
+          {
+            "rule": "completeness",
+            "severity": "high",
+            "threshold": 0.99,
+            "value": 0.98
+          },
+          {
+            "rule": "uniqueness",
+            "severity": "high",
+            "threshold": 0,
+            "value": 179
+          },
+          {
+            "rule": "freshness",
+            "severity": "high",
+            "threshold": 24,
+            "value": 40.0
+          }
+        ]
+      },
+      "result": "4 violações detectadas: contract, completeness, uniqueness, freshness",
+      "step": 7,
+      "title": "Provocar falha controlada de qualidade"
+    },
+    {
+      "controls": [
+        "incidente por violação (sem duplicar)",
+        "responsável vindo do catálogo",
+        "impacto downstream via lineage",
+        "ciclo DETECTED→CLOSED com ação corretiva",
+        "escalonamento por SLA de atendimento"
+      ],
+      "evidence": {
+        "column_change_impact": {
+          "ai_systems": [
+            "credit-risk-scorer",
+            "fiscal-discrepancy-agent"
+          ],
+          "asset": "silver.payment_finance",
+          "column": "net_amount",
+          "data_products": [
+            "payments_settlement",
+            "risk"
+          ],
+          "levels": {
+            "payments_settlement": "likely",
+            "risk": "possible"
+          },
+          "processes": [
+            "gold_build.payments_settlement",
+            "silver_build.payment_finance"
+          ]
+        },
+        "escalated": [
+          "INC-0002",
+          "INC-0003",
+          "INC-0004"
+        ],
+        "incident_main": {
+          "downstream": [
+            "payments_settlement",
+            "risk"
+          ],
+          "id": "INC-0001",
+          "owner": "finance-data@argus",
+          "severity": "critical",
+          "steward": "carla.steward"
+        },
+        "incidents": [
+          {
+            "id": "INC-0001",
+            "rule": "contract",
+            "severity": "critical"
+          },
+          {
+            "id": "INC-0002",
+            "rule": "completeness",
+            "severity": "high"
+          },
+          {
+            "id": "INC-0003",
+            "rule": "uniqueness",
+            "severity": "high"
+          },
+          {
+            "id": "INC-0004",
+            "rule": "freshness",
+            "severity": "high"
+          }
+        ],
+        "sli_after": {
+          "dataset": "silver.payment_finance",
+          "denominator": 12,
+          "numerator": 8,
+          "status": "VIOLATED",
+          "target": 0.99,
+          "value": 0.6667,
+          "window_days": 30
+        }
+      },
+      "result": "4 incidentes criados; o crítico foi resolvido e fechado; 3 escalados por prazo; SLI do dataset foi de 1.0 para 0.6667 (VIOLATED)",
+      "step": 8,
+      "title": "Gerar incidente e analisar dependências"
+    },
+    {
+      "controls": [
+        "deny by default",
+        "autorização server-side com contexto assinado",
+        "agente nunca aprova",
+        "aprovador precisa de access.approve no escopo do ativo"
+      ],
+      "evidence": {
+        "agent_approve": {
+          "allowed": false,
+          "via": "agent_denied_action"
+        },
+        "analyst_direct_read": {
+          "allowed": false,
+          "via": "deny_by_default"
+        },
+        "forged_context": {
+          "allowed": false,
+          "via": "invalid_context"
+        },
+        "request": "REQ-0001",
+        "wrong_approver": "NOT_ALLOWED: nenhum papel ou concessão ativa cobre a ação (deny by default)"
+      },
+      "result": "leitura direta negada; aprovação por engenheiro negada; aprovação por agente negada; contexto adulterado rejeitado",
+      "step": 9,
+      "title": "Solicitar acesso com papel inadequado e comprovar bloqueio"
+    },
+    {
+      "controls": [
+        "justificativa mínima",
+        "prazo <= limite da classificação",
+        "aprovação pelo steward do ativo",
+        "concessão com expiração",
+        "expiração automática"
+      ],
+      "evidence": {
+        "after_expiry": {
+          "allowed": false,
+          "via": "deny_by_default"
+        },
+        "allowed_while_valid": {
+          "allowed": true,
+          "via": "grant:GRT-0001"
+        },
+        "expired": [
+          "GRT-0001"
+        ],
+        "grant": "GRT-0001"
+      },
+      "result": "concessão GRT-0001 aprovada por carla.steward; leitura permitida enquanto válida; negada após a expiração",
+      "step": 10,
+      "title": "Solicitar acesso autorizado e registrar aprovação"
+    },
+    {
+      "controls": [
+        "adaptador de billing sintético",
+        "observado x estimado x compartilhado x não alocado",
+        "reconciliação total = alocado + não alocado"
+      ],
+      "evidence": {
+        "by_data_product": {
+          "payments_settlement": {
+            "estimated": "9.8175",
+            "observed": "14.5632"
+          }
+        },
+        "disclaimer": "Valores SINTÉTICOS: 'observed' vem de fixture rotulada, 'estimated' = DBU-horas x tabela de preços (premissa). Nada aqui é gasto real.",
+        "month": "2026-10",
+        "reconciliation": {
+          "allocated": "217.3461",
+          "balanced": true,
+          "total": "218.6661",
+          "unallocated": "1.3200"
+        }
+      },
+      "result": "custo sintético de payments_settlement em 2026-10: {'observed': '14.5632', 'estimated': '9.8175'}; reconciliação balanceada: True",
+      "step": 11,
+      "title": "Registrar custo sintético da execução"
+    },
+    {
+      "controls": [
+        "inventário tipado de IA",
+        "validação contra o catálogo",
+        "aprovação exclusiva de humano (ai.approve)"
+      ],
+      "evidence": {
+        "agent_approval": "agentes nunca executam ai.approve",
+        "consumes": [
+          "payments_settlement",
+          "risk"
+        ],
+        "issues": [
+          "NO_MONITORING_EVIDENCE"
+        ],
+        "other_findings": {
+          "fiscal-discrepancy-agent": [
+            "NO_MONITORING_EVIDENCE",
+            "REVIEW_OVERDUE",
+            "HIGH_RISK_APPROVED_WITHOUT_MONITORING",
+            "DECLARED_CLASSIFICATION_BELOW_ACTUAL"
+          ]
+        },
+        "status": "PENDING",
+        "system": "credit-risk-scorer"
+      },
+      "result": "credit-risk-scorer consome payments_settlement; achados: ['NO_MONITORING_EVIDENCE']; aprovação por agente negada",
+      "step": 12,
+      "title": "Vincular modelo de IA consumidor do dataset"
+    },
+    {
+      "controls": [
+        "hash encadeado do audit log",
+        "KPIs com numerador/denominador/janela/origem"
+      ],
+      "evidence": {
+        "audit_head": "2a54a9ffc432ef7b1a47b9dbd0b2c488e06b45a4f208a91683e4ccf91515aab9",
+        "chain_ok": true
+      },
+      "result": "38 eventos auditados; cadeia íntegra: True",
+      "step": 13,
+      "title": "Gerar relatório consolidado de auditoria"
+    }
+  ],
+  "terraform_vs_intent": {
+    "aligned": false,
+    "excess_by_group": {
+      "data-analysts": {
+        "privileges": [
+          "SELECT",
+          "USE_SCHEMA"
+        ],
+        "schemas_beyond_intent": [
+          "bronze",
+          "ml",
+          "monitoring",
+          "silver"
+        ]
+      },
+      "data-engineers": {
+        "privileges": [
+          "CREATE_TABLE",
+          "MODIFY",
+          "SELECT",
+          "USE_SCHEMA"
+        ],
+        "schemas_beyond_intent": [
+          "ml",
+          "monitoring"
+        ]
+      },
+      "ml-engineers": {
+        "privileges": [
+          "SELECT",
+          "USE_SCHEMA"
+        ],
+        "schemas_beyond_intent": [
+          "bronze",
+          "monitoring",
+          "silver"
+        ]
+      }
+    },
+    "missing": [
+      {
+        "group": "ml-engineers",
+        "privilege": "CREATE_TABLE",
+        "scope": "ml"
+      },
+      {
+        "group": "ml-engineers",
+        "privilege": "MODIFY",
+        "scope": "ml"
+      }
+    ],
+    "status": "COMPUTED_FROM_IAC_ONLY"
+  }
+}

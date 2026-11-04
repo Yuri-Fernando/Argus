@@ -7,6 +7,44 @@ In progress: 3 new notebooks (`07_rag_document_intelligence`, `08_agents_mcp_a2a
 
 ---
 
+## [2.12.0] — 2026-11-04 — Governance Control Plane (Operational Data & AI Governance)
+
+Camada operacional de governança sobre o que o Argus já tinha (ADR-028; auditoria de reuso em
+`docs/governance/AUDITORIA_REUSO.md`). Nenhum módulo anterior foi reescrito; `lakehouse/run_pipeline.py` não mudou.
+
+### Added
+- **`governance/control_plane/`**: catálogo operacional (descoberta automática de 16 ativos, Owner/Steward/classificação,
+  estados `GOVERNED`/`PENDING`/`UNOWNED`), provedores `Local` (padrão), `UnityCatalog` e `OpenMetadata` (opcionais, somente leitura).
+- RBAC deny by default com 7 papéis, contexto de autenticação assinado (HMAC), ciclo de vida de acessos (solicitação,
+  aprovação no escopo do ativo, concessão com expiração, revogação, revisão, privilégios excessivos, segregação de funções);
+  agentes herdam a interseção com o humano e nunca aprovam/revogam/alteram política ou catálogo.
+- Auditoria com correlation ID, redação de segredos/CPF/e-mail e **hash encadeado** (`audit-verify`).
+- Qualidade operacional sobre o validador existente (completude, unicidade, freshness, SLI/SLO) e incidentes
+  `DETECTED → CLOSED` com reabertura documentada e escalonamento; ingestão do `dq_report.json` do pipeline.
+- Lineage consultável (indexador sobre os eventos OpenLineage + contratos; arestas observed/declared/unknown) e análise de
+  impacto de mudança de coluna (`likely`/`possible`), com processos, Data Products e sistemas de IA afetados.
+- FinOps/showback sintético com custo observado × estimado × compartilhado × não alocado e reconciliação exata.
+- Inventário de IA (preditiva/generativa), validação contra o catálogo, aprovação exclusiva de humanos, adaptador por contrato.
+- 13 KPIs com numerador/denominador/janela/origem (`N/A` sem dados); 7 páginas no dashboard Streamlit existente.
+- Relatório Terraform × intenção (`terraform-diff`), CLI `argus-gov`, cenário integrado de 13 passos e relatório de auditoria
+  reproduzível (`governance/control_plane/reports/`), workflow `governance.yml`, alvos `make governance-*`.
+- Extras de dependência `dashboard` (`streamlit`, `duckdb`, antes não declarados) e `governance-unity` (`databricks-sdk`).
+
+### Fixed
+- `mcp/resources/catalog.py`: o módulo não era importável fora do servidor MCP (import de `FastMCP` sombreado pelo pacote local
+  `mcp/`) e devolvia "catálogo vazio válido" sem conexão; agora usa o provedor Unity e informa `status` explícito.
+- Fim de linha: arquivos editados na v2.11.0 (`CHANGELOG.md`, `pyproject.toml`, módulos de `migration/`) haviam sido gravados com
+  CRLF por engano (diffs inflados); restaurados para LF, o padrão do repositório.
+
+### Verificado
+- `pytest tests/governance`: 121 passed. Suíte completa: 306 passed, 9 skipped (1 pré-existente + 8 de Spark opt-in).
+- Terraform do Databricks **declara** `SELECT` no catálogo inteiro para `data-analysts` (a documentação diz só Gold).
+
+### Não verificado
+- Unity Catalog, Snowflake e OpenMetadata reais; enforcement real de RBAC no cloud; billing real; CI do workflow no GitHub.
+
+---
+
 ## [2.11.0] — 2026-10-21 — Domínio de modernização Teradata → Databricks (`migration/teradata`)
 
 Incorpora e corrige a "Lakebridge Migration PoC" como domínio do Argus (ADR-027; avaliação em

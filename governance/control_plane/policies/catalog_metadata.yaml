@@ -1,0 +1,46 @@
+# Metadados de governança que NÃO existem nos contratos de origem (steward, classificação das
+# tabelas Silver, retenção, responsável técnico, domínio). São DECLARAÇÕES desta fixture fictícia,
+# versionadas e auditáveis; não foram "descobertas". Lacunas são deixadas em branco de propósito:
+# o catálogo as reporta como pendências em vez de inventar um valor.
+#
+# Chave = asset_id (silver.<dataset> ou nome do Data Product).
+assets:
+  silver.payment_finance:
+    domain: payments
+    data_steward: carla.steward
+    technical_owner: bruno.eng
+    classification: confidential
+    retention_policy: "5 anos (premissa da fixture; validar com Jurídico/Fiscal)"
+    description: "Pagamentos liquidados (bruto, taxa, líquido, método, status) — Silver."
+  silver.crm_customer:
+    domain: customer
+    data_steward: carla.steward
+    technical_owner: bruno.eng
+    classification: confidential
+    retention_policy: "enquanto durar o relacionamento + 2 anos (premissa da fixture)"
+    description: "Cadastro de clientes padronizado e deduplicado — Silver."
+  silver.support_ticket:
+    domain: customer
+    technical_owner: bruno.eng
+    classification: internal
+    description: "Chamados de suporte — Silver."
+    # sem steward: pendência intencional e visível
+  silver.web_event:
+    domain: marketing
+    technical_owner: bruno.eng
+    description: "Eventos de navegação — Silver."
+    # sem steward e sem classificação: pendências intencionais e visíveis
+  silver.campaign_interaction:
+    domain: marketing
+    technical_owner: bruno.eng
+    description: "Interações com campanhas — Silver."
+    # sem steward e sem classificação
+  revenue:
+    data_steward: carla.steward
+    technical_owner: bruno.eng
+    retention_policy: "5 anos (premissa da fixture)"
+  customer-360:
+    data_steward: carla.steward
+    technical_owner: bruno.eng
+    retention_policy: "enquanto durar o relacionamento + 2 anos (premissa da fixture)"
+  # risk e churn-scores: sem steward declarado (pendências)

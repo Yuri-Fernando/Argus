@@ -242,3 +242,18 @@ Incorpora a PoC Lakebridge ao Argus (ADR-027). Detalhe de estado (implementado �
 - [ ] TPT/inventário DBC contra um Teradata real; benchmark em volume representativo
 - [ ] Comparar conversão com o Lakebridge oficial; SCD1/SCD2 via AUTO CDC
 - **Acceptance criteria:** nenhuma afirmação de desempenho/compatibilidade sem medição registrada no EVIDENCE.
+
+### Sprint 22 — Governance Control Plane (Operational Data & AI Governance, novembro/2026) 🟡
+
+Camada operacional de governança sobre contratos, qualidade e lineage existentes (ADR-028). Detalhe em
+[governance/control_plane/README.md](governance/control_plane/README.md) e [docs/governance/AUDITORIA_REUSO.md](docs/governance/AUDITORIA_REUSO.md).
+
+- [x] Auditoria de reuso (5 categorias) antes de codar; catálogo local com Owner/Steward/classificação e pendências
+- [x] RBAC verificável + ciclo de vida de acessos + auditoria com hash encadeado (agentes nunca aprovam)
+- [x] Qualidade/SLA/incidentes, lineage com impacto, FinOps sintético, inventário de IA, KPIs, dashboard (7 páginas)
+- [x] Cenário financeiro sintético de 13 passos com relatório reproduzível; 121 testes; CI `governance.yml`
+- [ ] Executar `UnityCatalogProvider` e `OpenMetadataProvider` contra um workspace/servidor reais
+- [ ] Aplicar `rbac.yaml` via IaC e medir o enforcement real; corrigir o excesso do Terraform (ver `terraform-diff`)
+- [ ] Adaptador de billing real (Databricks `system.billing`) quando houver ambiente autorizado
+- **Acceptance criteria:** governança funcionando de ponta a ponta localmente, sem custo, com evidência reproduzível; nada
+  declarado como executado em nuvem sem execução comprovada.

@@ -15,9 +15,10 @@ caller only sees objects their role is granted USAGE/SELECT on.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from mcp.server.fastmcp import FastMCP
+if TYPE_CHECKING:  # import tardio: o pacote local `mcp/` sombreia o SDK `mcp` quando o repo é a raiz
+    from mcp.server.fastmcp import FastMCP
 
 
 @dataclass
@@ -47,13 +48,33 @@ def get_unity_catalog_structure(catalog: str = "customer_intelligence") -> dict[
             `customer_intelligence` with schemas `bronze`, `silver`, `gold`, `ml`, `monitoring`).
 
     Returns:
-        {"catalog": str, "schemas": {schema_name: {"tables": list[dict] (TableInfo-shaped)}}}
+        {"catalog": str, "schemas": {schema_name: {"tables": list[dict] (TableInfo-shaped)}},
+         "status": "OK" | "NOT_CONFIGURED" | "UNAVAILABLE", "reason": str, "warnings": list[str]}
+
+    `schemas == {}` com `status == "OK"` significa catálogo realmente vazio para a identidade
+    autenticada; sem configuração/conexão o status é explícito e NUNCA parece um catálogo vazio
+    válido (governance/control_plane/catalog/unity.py: read-only, identidade do chamador, paginação
+    completa, sem privilégio de admin). Codificado, ainda não executado contra um workspace.
     """
-    # TODO(Sprint 2-7 / databricks/unity_catalog): query
-    # `information_schema.tables` / `information_schema.columns` (or the Databricks SDK's
-    # catalog client) scoped to the caller's own USAGE grants — never a service-principal with
-    # catalog-wide admin rights for this read path.
-    return {"catalog": catalog, "schemas": {}}
+    from governance.control_plane.catalog.provider import ProviderUnavailable
+    from governance.control_plane.catalog.unity import UnityCatalogProvider
+
+    provider = UnityCatalogProvider(catalog=catalog)
+    status = provider.status()
+    base: dict[str, Any] = {"catalog": catalog, "schemas": {}, "warnings": []}
+    if not status.available:
+        return {**base, "status": "NOT_CONFIGURED", "reason": status.reason}
+    try:
+        assets = provider.list_assets()
+    except ProviderUnavailable as exc:
+        return {**base, "status": "UNAVAILABLE", "reason": exc.reason}
+    schemas: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for asset in assets:
+        _, schema, _table = (asset.asset_id.split(".") + ["", "", ""])[:3]
+        schemas.setdefault(schema, {"tables": []})["tables"].append(
+            {"name": asset.name, "kind": "table", "comment": asset.description or None,
+             "columns": [{"name": c, "data_type": t, "comment": None} for c, t in asset.columns]})
+    return {**base, "schemas": schemas, "status": "OK", "reason": "", "warnings": list(provider.last_warnings)}
 
 
 def get_snowflake_catalog_structure(database: str = "CUSTOMER_INTELLIGENCE") -> dict[str, Any]:
@@ -71,10 +92,11 @@ def get_snowflake_catalog_structure(database: str = "CUSTOMER_INTELLIGENCE") -> 
     # `INFORMATION_SCHEMA.COLUMNS`, scoped to the same read-only role `query_snowflake`
     # authenticates as (mcp/tools/snowflake.py) — one governed identity for both structure
     # discovery and data reads.
-    return {"database": database, "schemas": {}}
+    return {"database": database, "schemas": {}, "status": "NOT_IMPLEMENTED",
+            "reason": "provedor Snowflake do catálogo ainda não implementado; vazio NÃO significa sem objetos"}
 
 
-def register(mcp: FastMCP) -> None:
+def register(mcp: "FastMCP") -> None:
     """Register this module's resources on the given FastMCP server instance.
 
     Kept as an explicit `register()` function (rather than importing `mcp` from

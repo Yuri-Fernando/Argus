@@ -843,6 +843,22 @@ PAGES = {
     "6. Platform Observability": page_platform_observability,
 }
 
+# Páginas de governança (control plane) — dashboard/governance_pages.py. Import tardio para que o
+# dashboard continue abrindo mesmo se o pacote de governança não puder ser importado.
+try:
+    import importlib.util as _ilu
+
+    _spec = _ilu.spec_from_file_location("argus_governance_pages", Path(__file__).with_name("governance_pages.py"))
+    _gov = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(_gov)
+
+    PAGES.update(_gov.GOVERNANCE_PAGES)
+except Exception as _exc:  # pragma: no cover - degradação explícita, não silenciosa
+    def _governance_unavailable(exc=_exc):
+        st.error(f"Páginas de governança indisponíveis: {type(exc).__name__}: {exc}")
+
+    PAGES["7. Governance (indisponível)"] = _governance_unavailable
+
 
 def main():
     st.sidebar.title("Argus")

@@ -1,0 +1,38 @@
+name: Governance Control Plane
+
+# Gate do domínio governance/control_plane. 100% offline: sem credenciais, sem nuvem.
+# O relatório de auditoria versionado é evidência reproduzível: o job regenera e falha se divergir.
+
+on:
+  pull_request:
+    paths: ["governance/**", "tests/governance/**", "dashboard/**", "mcp/resources/catalog.py",
+            "data_quality/contracts/**", "data-platform/data-products/**", "terraform/modules/databricks/**",
+            ".github/workflows/governance.yml"]
+  push:
+    branches: [main, master]
+    paths: ["governance/**", "tests/governance/**", "dashboard/**", "mcp/resources/catalog.py"]
+
+concurrency:
+  group: governance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  control-plane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev,dashboard]"
+      - run: ruff check governance tests/governance dashboard/governance_pages.py mcp/resources/catalog.py
+      - name: Testes (unit, integração, segurança, contratos, e2e, dashboard)
+        run: python -m pytest tests/governance -q
+      - name: Relatório de auditoria versionado deve ser reproduzível
+        run: |
+          python -m governance.control_plane demo --out "$RUNNER_TEMP/gov-report"
+          diff -u governance/control_plane/reports/demo_audit_report.md "$RUNNER_TEMP/gov-report/demo_audit_report.md"
+          diff -u governance/control_plane/reports/demo_audit_report.json "$RUNNER_TEMP/gov-report/demo_audit_report.json"

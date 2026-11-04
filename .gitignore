@@ -108,3 +108,11 @@ rascunho.md
 add2.txt
 tributario.txt
 Auditoria_Portfolio_*.txt
+
+# Planos/especificações de evolução e prompts de trabalho colocados na raiz (não versionar; "\#" escapa o comentário)
+\# PROJETO ARGUS*
+PROJETO ARGUS*
+*EVOLU*PARA*.txt
+
+# governance control plane — estado local gerado pela demo (o relatório versionado fica em governance/control_plane/reports/)
+data/governance/

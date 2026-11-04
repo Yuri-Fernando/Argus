@@ -1,0 +1,38 @@
+# FinOps SINTÉTICO. Nenhum valor aqui é gasto real: a tabela de preços é uma premissa
+# (US$/DBU-hora, ordem de grandeza do preço público de Jobs Compute citado em
+# benchmarks/pipeline.md) e as cargas são geradas de forma determinística pela fixture.
+currency: USD
+rate_card_usd_per_dbu_hour:
+  prod: 0.15
+  staging: 0.15
+  dev: 0.15
+
+# Rateio de custo compartilhado: proporcional ao custo direto de cada domínio, separadamente
+# por tipo de custo (observado x estimado). Sem base direta, o compartilhado fica NÃO ALOCADO.
+shared_allocation: proportional_to_direct_cost
+
+budgets_usd_per_month:      # orçamento sintético por domínio
+  payments: 40
+  customer: 60
+  sales: 35
+  risk: 30
+  analytics: 25
+  platform: 20
+budget_alert_thresholds: {warn: 0.8, breach: 1.0}
+
+# Cargas sintéticas (workloads). runs_per_month x dbu_hours_per_run = consumo; cost_kind:
+#   observed  -> linha "de fatura" sintética (custo informado, não calculado)
+#   estimated -> dbu_hours x rate_card
+#   shared    -> custo de plataforma a ratear
+workloads:
+  - {id: w-payments-silver-build, job: silver_build.payment_finance, domain: payments, data_product: payments_settlement, env: prod, project: argus, runs_per_month: 30, dbu_hours_per_run: 3.2, cost_kind: observed}
+  - {id: w-payments-sandbox, job: dev.payments_sandbox, domain: payments, data_product: payments_settlement, env: dev, project: argus, runs_per_month: 60, dbu_hours_per_run: 1.1, cost_kind: estimated}
+  - {id: w-customer360-refresh, job: gold.customer_360_refresh, domain: customer, data_product: customer-360, env: prod, project: argus, runs_per_month: 720, dbu_hours_per_run: 0.8, cost_kind: observed}
+  - {id: w-revenue-agg, job: gold.revenue_agg, domain: sales, data_product: revenue, env: prod, project: argus, runs_per_month: 720, dbu_hours_per_run: 0.5, cost_kind: estimated}
+  - {id: w-risk-score, job: gold.risk_score, domain: risk, data_product: risk, env: prod, project: argus, runs_per_month: 30, dbu_hours_per_run: 6.0, cost_kind: estimated}
+  - {id: w-churn-train, job: ml.churn_train, domain: analytics, data_product: churn-scores, env: prod, project: argus, runs_per_month: 4, dbu_hours_per_run: 12.0, cost_kind: estimated}
+  - {id: w-shared-cluster, job: platform.shared_cluster, domain: null, data_product: null, env: prod, project: argus, runs_per_month: 30, dbu_hours_per_run: 4.0, cost_kind: shared}
+  - {id: w-adhoc-notebook, job: adhoc.notebook, domain: null, data_product: null, env: prod, project: argus, runs_per_month: 9, dbu_hours_per_run: 1.0, cost_kind: estimated}
+
+# Frescor esperado do consumidor por Data Product (min) — usado só para sugerir revisão de frequência.
+product_freshness_minutes: {payments_settlement: 1440, customer-360: 15, revenue: 60, risk: 1440, churn-scores: 10080}

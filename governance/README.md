@@ -2,11 +2,12 @@
 
 Governance, security and compliance policy for the platform — [ARCHITECTURE.md §16 "Layer 13 — Governance & Security"](../ARCHITECTURE.md#16-layer-13--governance--security), built incrementally from **Sprint 1** (RBAC/catalog skeleton) through **Sprint 16** (full AI security + LGPD hardening).
 
-This directory is **policy and documentation**, not code — it defines the rules that `terraform/modules/{databricks,snowflake}/`, `mcp/server/`, and `agents/*/` are built to enforce. Where a rule is enforced in code, the file below links to the enforcing path.
+This directory holds **policy and documentation** (the six documents below) **and, since v2.12.0, an executable [Governance Control Plane](control_plane/README.md)** that turns those policies into verifiable controls (catalog, RBAC with access lifecycle, quality incidents, lineage impact, FinOps, AI inventory, KPIs, hash-chained audit) — local-first, offline, see [ADR-028](../docs/decisions/ADR-028-governance-control-plane.md). The documents define the rules that `terraform/modules/{databricks,snowflake}/`, `mcp/server/`, and `agents/*/` are built to enforce. Where a rule is enforced in code, the file below links to the enforcing path.
 
 ```
 governance/
 ├── README.md              # this file
+├── control_plane/            # [v2.12] executable governance layer (python -m governance.control_plane)
 ├── security.md             # AI/agent threat model (STRIDE) — operationalizes ADR-007
 ├── lgpd.md                  # LGPD compliance policy — legal basis, data subject rights, retention
 ├── pii.md                    # PII classification table + masking policy per role
