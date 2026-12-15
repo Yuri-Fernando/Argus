@@ -589,23 +589,35 @@ python -m governance.control_plane terraform-diff
 
 ## 🔭 Visão de Longo Prazo
 
-```text
-v1.x  Plataforma de Dados & IA (Lakehouse, MDM, ML, RAG, agentes, governança)
-  ↓
-v2.0  DDD + inference-service (REST) + messaging + system design + ADRs 16–24
-  ↓
-v2.1  gRPC + transactional outbox + read models CQRS + Data Product contracts + CI da camada v2
-  ↓
-v2.1  Kafka/RabbitMQ com broker real + customer-service (Java) compilando e testando
-  ↓
-v2.8  RAG avançado: Hybrid Search + reranker + CRAG + prompt registry + eval gate de CI (ADR-026)
-  ↓
-v2.9  MDM Governance: steward, review queue, merge/unmerge, remediação, false-merge/split
-  ↓
-v2.10 Engenharia de dados: data contracts, CDC, lineage, schema registry, feature store, benchmark
-  ↓
-v2.2  (planejado) EKS + Istio + Argo CD · trilha cloud real · Google ADK adapter
+```mermaid
+flowchart TB
+    n0["v1.x Dados & IA"]
+    n1["v2.0 DDD + inference-service"]
+    n2["v2.1 gRPC · outbox · CQRS"]
+    n3["v2.1 brokers reais + Java"]
+    n4["v2.8 RAG avançado"]
+    n5["v2.9 MDM Governance"]
+    n6["v2.10 Engenharia de dados"]
+    n7["v2.2 (planejado) EKS + Istio"]
+    n0 --> n1
+    n1 --> n2
+    n2 --> n3
+    n3 --> n4
+    n4 --> n5
+    n5 --> n6
+    n6 --> n7
 ```
+
+| Versão | Detalhe |
+|---|---|
+| v1.x | Plataforma de Dados & IA (Lakehouse, MDM, ML, RAG, agentes, governança) |
+| v2.0 | DDD + inference-service (REST) + messaging + system design + ADRs 16–24 |
+| v2.1 | gRPC + transactional outbox + read models CQRS + Data Product contracts + CI da camada v2 |
+| v2.1 | Kafka/RabbitMQ com broker real + customer-service (Java) compilando e testando |
+| v2.8 | RAG avançado: Hybrid Search + reranker + CRAG + prompt registry + eval gate de CI (ADR-026) |
+| v2.9 | MDM Governance: steward, review queue, merge/unmerge, remediação, false-merge/split |
+| v2.10 | Engenharia de dados: data contracts, CDC, lineage, schema registry, feature store, benchmark |
+| v2.2 (planejado) | EKS + Istio + Argo CD · trilha cloud real · Google ADK adapter |
 
 ---
 
