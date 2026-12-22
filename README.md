@@ -119,29 +119,13 @@ recorrentes:
 ## 🏗️ Arquitetura
 
 ```mermaid
-flowchart TB
-    SRC["Fontes<br/>Olist real + CRM, marketing, suporte,<br/>web, financeiro e fiscal sintéticos"]
-    subgraph ING["Ingestão"]
-        direction LR
-        ADF["Data Factory / Event Hubs"] --> CDC["CDC snapshot-diff"] --> LIN["Lineage OpenLineage"]
-    end
-    ADLS[("ADLS Gen2<br/>landing → raw → bronze → silver → gold")]
-    subgraph DBX["Azure Databricks Lakehouse"]
-        DQ["Data Quality + Contracts"]
-        SR["Schema Registry + Feature Store"]
-        MDM["MDM / Entity Resolution<br/>Golden Record + governança"]
-        GOLD["Camada Gold dimensional"]
-    end
-    SF[("Snowflake DWH")]
-    SEM["Semantic Layer<br/>dbt/MetricFlow · UC Metric Views"]
-    CTX["Snowflake Cortex<br/>Analyst · Search · Agents"]
-    PBI["Power BI"]
-    MCP["Camada MCP / Agentic AI<br/>Hybrid Search + reranker + CRAG"]
-    HUM{{"Aprovação humana obrigatória"}}
-    SRC --> ING --> ADLS --> DBX
-    GOLD --> SF
-    SF --> SEM --> PBI
-    SF --> CTX --> MCP --> HUM
+flowchart LR
+    SRC["Fontes<br/>Olist real + CRM, marketing,<br/>suporte, web, financeiro e fiscal sintéticos"] --> ING["Ingestão<br/>Data Factory · CDC · lineage"]
+    ING --> ADLS[("ADLS Gen2<br/>bronze → silver → gold")]
+    ADLS --> DBX["Databricks<br/>DQ · contracts · MDM<br/>Gold dimensional"]
+    DBX --> SF[("Snowflake DWH")]
+    SF --> SEM["Semantic layer<br/>dbt · UC Metric Views"] --> PBI["Power BI"]
+    SF --> CTX["Cortex + MCP<br/>hybrid search · CRAG"] --> HUM{{"Aprovação humana<br/>obrigatória"}}
 ```
 
 Diagrama completo (Mermaid), detalhamento camada a camada e o racional de cada ferramenta:
@@ -578,21 +562,17 @@ python -m governance.control_plane terraform-diff
 
 ```mermaid
 flowchart TB
-    n0["v1.x Dados & IA"]
-    n1["v2.0 DDD + inference-service"]
-    n2["v2.1 gRPC · outbox · CQRS"]
-    n3["v2.1 brokers reais + Java"]
-    n4["v2.8 RAG avançado"]
-    n5["v2.9 MDM Governance"]
-    n6["v2.10 Engenharia de dados"]
-    n7["v2.2 (planejado) EKS + Istio"]
-    n0 --> n1
-    n1 --> n2
-    n2 --> n3
-    n3 --> n4
-    n4 --> n5
-    n5 --> n6
-    n6 --> n7
+    subgraph R1[" "]
+        direction LR
+        n0["v1.x Dados & IA"] --> n1["v2.0 DDD + inference-service"] --> n2["v2.1 gRPC · outbox · CQRS"] --> n3["v2.1 brokers reais + Java"]
+    end
+    subgraph R2[" "]
+        direction LR
+        n4["v2.8 RAG avançado"] --> n5["v2.9 MDM Governance"] --> n6["v2.10 Engenharia de dados"] --> n7["v2.2 (planejado) EKS + Istio"]
+    end
+    R1 --> R2
+    style R1 fill:none,stroke:none
+    style R2 fill:none,stroke:none
 ```
 
 | Versão | Detalhe |
@@ -713,37 +693,45 @@ via `terraform/environments/dev`, e não são necessários para explorar o pipel
 
 ```text
 Argus/
-├── agents/            # 6 agentes + MCP/A2A + LLM Gateway + prompt registry
-├── api/               # FastAPI + GraphQL
-├── apps/              # [v2] Angular web-shell + microfrontends (esqueleto)
-├── benchmarks/        # pipeline (10.835,6 rec/s medido) e migração
-├── data/              # geradores sintéticos + documentos para RAG
-├── data-platform/     # [v2] contratos de Data Product (Data Mesh)
-├── data_quality/      # engine de regras, quarentena e contracts
-├── dashboard/         # Streamlit: 6 páginas de dados + 7 de governança
-├── databricks/        # [v2.11] Asset Bundle + job de migração (não implantados)
-├── dbt/               # semantic layer (dbt/MetricFlow)
-├── governance/        # LGPD, segurança de IA, control plane [v2.12]
-├── ingestion/         # ingestão + CDC snapshot-diff
-├── k8s/               # manifests Kubernetes
-├── lakehouse/         # Bronze → Silver, lineage, schema registry
-├── mcp/               # servidor MCP + ferramentas
-├── migration/         # [v2.11] Teradata → Delta: CDC, reconciliação, CLI
-├── mdm/               # Entity Resolution, Golden Record, stewardship
-├── ml/                # churn, segmentação, explicabilidade, LoRA, feature store
-├── ml-platform/       # [v2] adversarial evaluation (gate de robustez)
-├── notebooks/         # 9 notebooks executáveis, um por camada
-├── platform/          # [v2] Kafka/RabbitMQ, read models CQRS, Istio
-├── powerbi/           # semantic model, DAX, dashboard
-├── rag/               # Cortex + local-first: hybrid search, reranker, CRAG
-├── services/          # [v2] DDD: inference-service (Python), customer-service (Java)
-├── snowflake/         # DDL, semantic views, runner local (DuckDB)
-├── terraform/         # Azure/Databricks/Snowflake + módulos AWS EKS/MSK
-├── tests/             # unit, integration, data, ML, IA, BDD, governance, migration
-└── docs/              # 26 ADRs, system design, C4, RFCs, padrões
+├── agents/                 # 6 agentes + MCP/A2A + LLM Gateway + prompt registry
+├── api/                    # FastAPI + GraphQL
+├── apps/                   # [v2] Angular web-shell + microfrontends (esqueleto)
+├── benchmarks/             # pipeline (10.835,6 rec/s medido) e migração
+├── cloud/ · architecture/  # comparação de nuvens e notas de arquitetura
+├── data/                   # geradores sintéticos + documentos para RAG
+├── data-platform/          # [v2] contratos de Data Product (Data Mesh)
+├── data_quality/           # engine de regras, quarentena e contracts
+├── dashboard/              # Streamlit: 6 páginas de dados + 7 de governança
+├── databricks/             # [v2.11] Asset Bundle + job de migração (não implantados)
+├── dbt/                    # semantic layer (dbt/MetricFlow)
+├── governance/             # LGPD, segurança de IA, control plane [v2.12]
+├── graph/                  # grafo de clientes (NetworkX): centralidade, comunidades
+├── ingestion/              # ingestão Olist + CDC snapshot-diff
+├── k8s/                    # Dockerfiles e manifests Kubernetes
+├── lakehouse/              # Bronze → Silver, lineage, schema registry
+├── mcp/                    # servidor MCP + ferramentas, recursos e prompts
+├── migration/              # [v2.11] Teradata → Delta: CDC, reconciliação, CLI
+├── mdm/                    # Entity Resolution, Golden Record, stewardship
+├── ml/                     # churn, segmentação, explicabilidade, LoRA, feature store
+├── ml-platform/            # [v2] adversarial evaluation (gate de robustez)
+├── mlflow/ · monitoring/   # registry de modelos · Prometheus, Grafana, OTel
+├── notebooks/              # 9 notebooks executáveis, um por camada
+├── platform/               # [v2] Kafka/RabbitMQ, read models CQRS, Istio
+├── powerbi/                # semantic model, DAX, dashboard
+├── rag/                    # Cortex + local-first: hybrid search, reranker, CRAG
+├── services/               # [v2] DDD: inference-service (Python), customer-service (Java)
+├── snowflake/              # DDL, semantic views, runner local (DuckDB)
+├── terraform/              # Azure/Databricks/Snowflake + módulos AWS EKS/MSK
+├── tests/                  # unit, integration, data, ML, IA, BDD, governance, migration
+├── versioning/             # versionamento de dados, modelos, schemas e backup
+├── docs/                   # 26 ADRs, system design, C4, RFCs, runbooks, padrões
+├── .github/workflows/      # CI, data quality, dbt, governança, migração e mais 4
+└── ARCHITECTURE.md · DATA_MODEL.md · ROADMAP.md · CHANGELOG.md · Makefile · docker-compose*.yml
 ```
 
 Árvore completa e anotada: [ARCHITECTURE.md §20](ARCHITECTURE.md#20-repository-structure).
+
+Não versionado (ver [`.gitignore`](.gitignore)): `.env`, chaves (`*.pem`, `*.key`, `kaggle.json`), dados brutos e gerados (`data/raw/`, CSVs sintéticos, lakehouse, MDM, ML, warehouse), caches Python e ambientes virtuais.
 
 ---
 

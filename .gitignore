@@ -116,3 +116,6 @@ PROJETO ARGUS*
 
 # governance control plane — estado local gerado pela demo (o relatório versionado fica em governance/control_plane/reports/)
 data/governance/
+
+# configuração local de ferramentas de IA
+.claude/
