@@ -119,13 +119,17 @@ recorrentes:
 ## 🏗️ Arquitetura
 
 ```mermaid
-flowchart LR
-    SRC["Fontes<br/>Olist real + CRM, marketing,<br/>suporte, web, financeiro e fiscal sintéticos"] --> ING["Ingestão<br/>Data Factory · CDC · lineage"]
-    ING --> ADLS[("ADLS Gen2<br/>bronze → silver → gold")]
-    ADLS --> DBX["Databricks<br/>DQ · contracts · MDM<br/>Gold dimensional"]
-    DBX --> SF[("Snowflake DWH")]
-    SF --> SEM["Semantic layer<br/>dbt · UC Metric Views"] --> PBI["Power BI"]
-    SF --> CTX["Cortex + MCP<br/>hybrid search · CRAG"] --> HUM{{"Aprovação humana<br/>obrigatória"}}
+flowchart TB
+    subgraph R1["Ingestão e lakehouse"]
+        direction LR
+        SRC["Fontes<br/>Olist real + CRM, marketing,<br/>suporte, web, financeiro e fiscal sintéticos"] --> ING["Ingestão<br/>Data Factory · CDC · lineage"] --> ADLS[("ADLS Gen2<br/>bronze → silver → gold")] --> DBX["Databricks<br/>DQ · contracts · MDM<br/>Gold dimensional"]
+    end
+    subgraph R2["Consumo e decisão"]
+        direction LR
+        SF[("Snowflake DWH")] --> SEM["Semantic layer<br/>dbt · UC Metric Views"] --> PBI["Power BI"]
+        SF --> CTX["Cortex + MCP<br/>hybrid search · CRAG"] --> HUM{{"Aprovação humana<br/>obrigatória"}}
+    end
+    R1 --> R2
 ```
 
 Diagrama completo (Mermaid), detalhamento camada a camada e o racional de cada ferramenta:
